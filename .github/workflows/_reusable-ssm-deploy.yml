@@ -93,6 +93,7 @@ jobs:
               commands: [
                 "set -euo pipefail",
                 ("mkdir -p /opt/kltn/" + $role + " /opt/kltn/env /opt/kltn/keys"),
+                ("if [ \"" + $role + "\" = \"platform\" ]; then mkdir -p /srv/web-admin/dist; fi"),
                 ("if [ \"" + $role + "\" = \"messaging\" ]; then mkdir -p /srv/disaster/redis /srv/disaster/kafka /srv/disaster/n8n; fi"),
                 ("if [ \"" + $role + "\" = \"integration\" ]; then mkdir -p /srv/disaster/collector-auth; fi"),
                 ("cd /opt/kltn/" + $role),

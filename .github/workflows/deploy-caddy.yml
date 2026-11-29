@@ -1,0 +1,21 @@
+name: Deploy Caddy (Reverse Proxy)
+
+on:
+  push:
+    branches: [chore/setup-staging]
+    paths:
+      - '.github/workflows/deploy-caddy.yml'
+      - 'deploy/platform/Caddyfile'
+      - 'deploy/platform/docker-compose.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/_reusable-ssm-deploy.yml
+    with:
+      ec2_role: platform
+      service_name: caddy
+    secrets: inherit

@@ -28,6 +28,7 @@ public class RedisService {
 
     private static final String TEAM_LOCATION_KEY = "team:location:";
     private static final String TEAM_LOCATION_KEY_GIS = "team:location_gis:";
+    private static final Duration TEAM_LOCATION_TTL = Duration.ofMinutes(30);
 
     private final RedisTemplate<String, Object> redisTemplate;
     private final StringRedisTemplate stringRedisTemplate;
@@ -58,19 +59,21 @@ public class RedisService {
             TeamLocation location) {
         String key = TEAM_LOCATION_KEY + campaignTeamId;
 
+        System.out.println("Saving location for team " + campaignTeamId + ": " + location.latitude() + ", " + location.longitude());
+
         saveLocationGIS(location.latitude(), location.longitude(), campaignTeamId);
 
-        redisTemplate.opsForValue().set(key, location);
+        redisTemplate.opsForValue().set(key, location, TEAM_LOCATION_TTL);
     }
 
     private void saveLocationGIS(Double latitude, Double longitude, UUID campaignTeamId) {
         Point point = new Point(longitude, latitude);
         String teamIdStr = campaignTeamId.toString();
 
-        stringRedisTemplate.opsForGeo().add(TEAM_LOCATION_KEY_GIS + "all", point, teamIdStr);
+        String key = TEAM_LOCATION_KEY_GIS + "all";
 
-        String key = TEAM_LOCATION_KEY_GIS + campaignTeamId;
         stringRedisTemplate.opsForGeo().add(key, point, teamIdStr);
+        stringRedisTemplate.expire(key, TEAM_LOCATION_TTL);
     }
 
     public TeamLocation getCurrentLocation(UUID campaignTeamId) {
@@ -157,9 +160,5 @@ public class RedisService {
                 Collections.singletonList(key),
                 token
         );
-    }
-
-    public void releaseLock(String key) {
-        stringRedisTemplate.delete(key);
     }
 }

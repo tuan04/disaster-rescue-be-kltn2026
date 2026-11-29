@@ -1,0 +1,42 @@
+services:
+  dispatch-service:
+    image: ${DOCKERHUB_USERNAME}/dispatch-service:${IMAGE_TAG:-staging}
+    container_name: dispatch-service
+    restart: unless-stopped
+    ports:
+      - "8083:8083"
+    env_file:
+      - /opt/kltn/env/dispatch-service.env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      CONFIG_SERVER_URL: http://${EC2_PLATFORM_IP}:8888
+      EUREKA_URL: http://${EC2_PLATFORM_IP}:8761/eureka/
+      EUREKA_INSTANCE_IP_ADDRESS: ${EC2_HOST_IP}
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS_DISPATCH:--Xms128m -Xmx384m}
+    volumes:
+      - /opt/kltn/keys:/app/keys:ro
+    networks:
+      - app_net
+
+  notification-service:
+    image: ${DOCKERHUB_USERNAME}/notification-service:${IMAGE_TAG:-staging}
+    container_name: notification-service
+    restart: unless-stopped
+    ports:
+      - "8084:8084"
+    env_file:
+      - /opt/kltn/env/notification-service.env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      CONFIG_SERVER_URL: http://${EC2_PLATFORM_IP}:8888
+      EUREKA_URL: http://${EC2_PLATFORM_IP}:8761/eureka/
+      EUREKA_INSTANCE_IP_ADDRESS: ${EC2_HOST_IP}
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS_NOTIFICATION:--Xms128m -Xmx384m}
+    volumes:
+      - /opt/kltn/keys:/app/keys:ro
+    networks:
+      - app_net
+
+networks:
+  app_net:
+    driver: bridge

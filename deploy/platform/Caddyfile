@@ -1,0 +1,18 @@
+{$APP_DOMAIN::80} {
+	# REST API
+	handle /api/* {
+		reverse_proxy api-gateway:8000
+	}
+
+	# WebSocket STOMP (Caddy tự động nâng cấp wss://)
+	handle /ws* {
+		reverse_proxy api-gateway:8000
+	}
+
+	# Web Admin (React + Vite static build)
+	handle {
+		root * /srv/web-admin/dist
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -33,6 +33,17 @@ jobs:
           file: ./core-service/social-collector/Dockerfile
           platforms: linux/amd64
           push: true
-          tags: ${{ vars.DOCKERHUB_USERNAME }}/social-collector:sha-${{ github.sha }}
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/social-collector:sha-${{ github.sha }}
+            ${{ vars.DOCKERHUB_USERNAME }}/social-collector:staging
           cache-from: type=gha,scope=social-collector
           cache-to: type=gha,mode=max,scope=social-collector
+
+  deploy:
+    needs: build
+    uses: ./.github/workflows/_reusable-ssm-deploy.yml
+    with:
+      ec2_role: integration
+      service_name: social-collector
+      image_tag: sha-${{ github.sha }}
+    secrets: inherit

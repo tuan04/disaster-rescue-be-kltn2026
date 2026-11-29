@@ -38,6 +38,17 @@ jobs:
           build-args: MODULE=infrastructure/api-gateway
           platforms: linux/amd64
           push: true
-          tags: ${{ vars.DOCKERHUB_USERNAME }}/api-gateway:sha-${{ github.sha }}
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/api-gateway:sha-${{ github.sha }}
+            ${{ vars.DOCKERHUB_USERNAME }}/api-gateway:staging
           cache-from: type=gha,scope=api-gateway
           cache-to: type=gha,mode=max,scope=api-gateway
+
+  deploy:
+    needs: build
+    uses: ./.github/workflows/_reusable-ssm-deploy.yml
+    with:
+      ec2_role: platform
+      service_name: api-gateway
+      image_tag: sha-${{ github.sha }}
+    secrets: inherit

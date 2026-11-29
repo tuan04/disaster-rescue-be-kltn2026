@@ -1,0 +1,78 @@
+services:
+  eureka-server:
+    image: ${DOCKERHUB_USERNAME}/eureka-server:${IMAGE_TAG:-staging}
+    container_name: eureka-server
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      EUREKA_SELF_PRESERVATION: "false"
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS_EUREKA:--Xms128m -Xmx256m}
+    networks:
+      - platform_net
+
+  config-service:
+    image: ${DOCKERHUB_USERNAME}/config-service:${IMAGE_TAG:-staging}
+    container_name: config-service
+    restart: unless-stopped
+    depends_on:
+      - eureka-server
+    ports:
+      - "8888:8888"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_IP_ADDRESS: ${EC2_HOST_IP}
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS_CONFIG:--Xms128m -Xmx256m}
+    networks:
+      - platform_net
+
+  api-gateway:
+    image: ${DOCKERHUB_USERNAME}/api-gateway:${IMAGE_TAG:-staging}
+    container_name: api-gateway
+    restart: unless-stopped
+    depends_on:
+      - eureka-server
+      - config-service
+    ports:
+      - "8000:8000"
+    env_file:
+      - /opt/kltn/env/api-gateway.env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      CONFIG_SERVER_URL: http://config-service:8888
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_IP_ADDRESS: ${EC2_HOST_IP}
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS_GATEWAY:--Xms128m -Xmx384m}
+    volumes:
+      - /opt/kltn/keys:/app/keys:ro
+    networks:
+      - platform_net
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    restart: unless-stopped
+    depends_on:
+      - api-gateway
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /srv/web-admin/dist:/srv/web-admin/dist:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - platform_net
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  platform_net:
+    driver: bridge

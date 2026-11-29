@@ -1,0 +1,37 @@
+services:
+  integration-service:
+    image: ${DOCKERHUB_USERNAME}/integration-service:${IMAGE_TAG:-staging}
+    container_name: integration-service
+    restart: unless-stopped
+    ports:
+      - "8085:8085"
+      - "9095:9095"
+    env_file:
+      - /opt/kltn/env/integration-service.env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      CONFIG_SERVER_URL: http://${EC2_PLATFORM_IP}:8888
+      EUREKA_URL: http://${EC2_PLATFORM_IP}:8761/eureka/
+      EUREKA_INSTANCE_IP_ADDRESS: ${EC2_HOST_IP}
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS_INTEGRATION:--Xms128m -Xmx384m}
+    volumes:
+      - /opt/kltn/keys:/app/keys:ro
+    networks:
+      - worker_net
+
+  social-collector:
+    image: ${DOCKERHUB_USERNAME}/social-collector:${IMAGE_TAG:-staging}
+    container_name: social-collector
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      COLLECTOR_HEADLESS: "true"
+    volumes:
+      - /srv/disaster/collector-auth:/app/.auth:ro
+    networks:
+      - worker_net
+
+networks:
+  worker_net:
+    driver: bridge

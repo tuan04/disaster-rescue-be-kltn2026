@@ -87,6 +87,19 @@ public class AuthServiceImpl implements AuthService {
         }
         loginAttemptRedisService.reset(phone);
 
+        return toUserInfo(user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserInfoResponse getUserInfoForRefresh(UUID userId) {
+        User user = userRepository.findById(userId)
+                .filter(existing -> !existing.isDeleted())
+                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "User not found"));
+        return toUserInfo(user);
+    }
+
+    private UserInfoResponse toUserInfo(User user) {
         return UserInfoResponse.builder()
                 .id(user.getId())
                 .teamId(user.getVolunteerProfile() != null ? user.getVolunteerProfile().getTeamId() : null)

@@ -13,6 +13,8 @@ public interface AuthService {
 
     public UserInfoResponse login(LoginRequest request);
 
+    UserInfoResponse getUserInfoForRefresh(UUID userId);
+
     public UserInfoResponse forgotPasswordRequest(String phone);
 
     public Boolean resetPassword(UUID id, ResetPasswordRequest request);

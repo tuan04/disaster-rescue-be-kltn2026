@@ -1,0 +1,31 @@
+name: Deploy Messaging (Redis, Kafka, n8n)
+
+on:
+  push:
+    branches: [chore/setup-staging]
+    paths:
+      - '.github/workflows/deploy-messaging.yml'
+      - 'deploy/messaging/docker-compose.yml'
+  workflow_dispatch:
+    inputs:
+      service_name:
+        description: 'Service cần deploy (all, redis, kafka, n8n)'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - redis
+          - kafka
+          - n8n
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/_reusable-ssm-deploy.yml
+    with:
+      ec2_role: messaging
+      service_name: ${{ inputs.service_name || 'all' }}
+    secrets: inherit

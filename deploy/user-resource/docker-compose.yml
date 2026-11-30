@@ -1,0 +1,48 @@
+services:
+  user-service:
+    image: ${DOCKERHUB_USERNAME}/user-service:${IMAGE_TAG:-staging}
+    container_name: user-service
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+      - "9091:9091"
+    env_file:
+      - /opt/kltn/env/user-service.env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      CONFIG_SERVER_URL: http://${EC2_PLATFORM_IP}:8888
+      EUREKA_URL: http://${EC2_PLATFORM_IP}:8761/eureka/
+      EUREKA_INSTANCE_IP_ADDRESS: ${EC2_HOST_IP}
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS_USER:--Xms128m -Xmx384m}
+    volumes:
+      - /opt/kltn/keys:/app/keys:ro
+    networks:
+      - app_net
+
+  resource-management-service:
+    image: ${DOCKERHUB_USERNAME}/resource-management-service:${IMAGE_TAG:-staging}
+    container_name: resource-management-service
+    restart: unless-stopped
+    depends_on:
+      - user-service
+    ports:
+      - "8082:8082"
+      - "9092:9092"
+    env_file:
+      - /opt/kltn/env/resource-management-service.env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      CONFIG_SERVER_URL: http://${EC2_PLATFORM_IP}:8888
+      EUREKA_URL: http://${EC2_PLATFORM_IP}:8761/eureka/
+      EUREKA_INSTANCE_IP_ADDRESS: ${EC2_HOST_IP}
+      USER_GRPC_HOST: user-service
+      USER_GRPC_PORT: 9091
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS_RESOURCE:--Xms128m -Xmx384m}
+    volumes:
+      - /opt/kltn/keys:/app/keys:ro
+    networks:
+      - app_net
+
+networks:
+  app_net:
+    driver: bridge

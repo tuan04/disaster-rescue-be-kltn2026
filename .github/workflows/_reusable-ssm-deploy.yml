@@ -1,0 +1,146 @@
+name: Deploy service to EC2 via AWS SSM
+
+on:
+  workflow_call:
+    inputs:
+      ec2_role:
+        description: 'Tag Role của máy EC2 đích (platform, user-resource, dispatch-notification, integration, messaging)'
+        required: true
+        type: string
+      service_name:
+        description: 'Tên service trong docker-compose.yml (hoặc "all" để chạy toàn bộ stack trên EC2)'
+        required: true
+        type: string
+      image_tag:
+        description: 'Tag image Docker vừa build (vd: sha-xxxx; bỏ trống sẽ dùng staging)'
+        required: false
+        default: 'staging'
+        type: string
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Validate AWS credentials
+        env:
+          HAS_AWS_KEY: ${{ secrets.AWS_ACCESS_KEY_ID != '' }}
+          HAS_AWS_SECRET: ${{ secrets.AWS_SECRET_ACCESS_KEY != '' }}
+        run: |
+          if [ "$HAS_AWS_KEY" != "true" ] || [ "$HAS_AWS_SECRET" != "true" ]; then
+            echo "::error::Chưa cấu hình secrets AWS_ACCESS_KEY_ID và AWS_SECRET_ACCESS_KEY trong GitHub Actions."
+            exit 1
+          fi
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-southeast-1' }}
+
+      - name: Sync compose and deploy on EC2 via SSM
+        env:
+          PROJECT_NAME: ${{ vars.AWS_PROJECT_NAME || 'disaster-rescue' }}
+          EC2_ROLE: ${{ inputs.ec2_role }}
+          SERVICE_NAME: ${{ inputs.service_name }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          INSTANCE_ID=$(aws ec2 describe-instances \
+            --filters \
+              "Name=tag:Project,Values=${PROJECT_NAME}" \
+              "Name=tag:Role,Values=${EC2_ROLE}" \
+              "Name=instance-state-name,Values=running" \
+            --query "Reservations[0].Instances[0].InstanceId" \
+            --output text)
+
+          if [ -z "$INSTANCE_ID" ] || [ "$INSTANCE_ID" = "None" ]; then
+            echo "::error::Không tìm thấy EC2 đang chạy với tag Project=${PROJECT_NAME}, Role=${EC2_ROLE}"
+            exit 1
+          fi
+
+          COMPOSE_B64=$(base64 -w 0 "deploy/${EC2_ROLE}/docker-compose.yml")
+          CADDY_B64=""
+          if [ -f "deploy/${EC2_ROLE}/Caddyfile" ]; then
+            CADDY_B64=$(base64 -w 0 "deploy/${EC2_ROLE}/Caddyfile")
+          fi
+
+          if [ "$SERVICE_NAME" = "all" ]; then
+            PULL_CMD="docker compose pull"
+            UP_CMD="docker compose up -d"
+          else
+            PULL_CMD="docker compose pull \"${SERVICE_NAME}\""
+            UP_CMD="docker compose up -d --no-deps \"${SERVICE_NAME}\""
+          fi
+
+          echo "Deploying ${SERVICE_NAME} (tag=${IMAGE_TAG}) to EC2 ${INSTANCE_ID} (role=${EC2_ROLE})..."
+
+          PARAMS=$(jq -n \
+            --arg role "$EC2_ROLE" \
+            --arg tag "$IMAGE_TAG" \
+            --arg user "$DOCKERHUB_USERNAME" \
+            --arg token "$DOCKERHUB_TOKEN" \
+            --arg compose_b64 "$COMPOSE_B64" \
+            --arg caddy_b64 "$CADDY_B64" \
+            --arg pull_cmd "$PULL_CMD" \
+            --arg up_cmd "$UP_CMD" \
+            '{
+              commands: [
+                "set -euo pipefail",
+                ("mkdir -p /opt/kltn/" + $role + " /opt/kltn/env /opt/kltn/keys"),
+                ("if [ \"" + $role + "\" = \"platform\" ]; then mkdir -p /srv/web-admin/dist; fi"),
+                ("if [ \"" + $role + "\" = \"messaging\" ]; then mkdir -p /srv/disaster/redis /srv/disaster/kafka /srv/disaster/n8n; fi"),
+                ("if [ \"" + $role + "\" = \"integration\" ]; then mkdir -p /srv/disaster/collector-auth; fi"),
+                ("cd /opt/kltn/" + $role),
+                ("echo \"" + $compose_b64 + "\" | base64 -d > docker-compose.yml"),
+                ("if [ -n \"" + $caddy_b64 + "\" ]; then echo \"" + $caddy_b64 + "\" | base64 -d > Caddyfile; fi"),
+                ("test -f .env || { echo \"Thiếu file /opt/kltn/" + $role + "/.env\"; exit 1; }"),
+                ("if [ -n \"" + $token + "\" ] && [ -n \"" + $user + "\" ]; then echo \"" + $token + "\" | docker login -u \"" + $user + "\" --password-stdin >/dev/null; fi"),
+                ("if [ -n \"" + $user + "\" ]; then export DOCKERHUB_USERNAME=\"" + $user + "\"; fi"),
+                ("export IMAGE_TAG=\"" + $tag + "\""),
+                $pull_cmd,
+                $up_cmd,
+                "docker compose ps",
+                "docker image prune -f >/dev/null 2>&1 || true"
+              ]
+            }')
+
+          COMMAND_ID=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --comment "Deploy ${EC2_ROLE}/${SERVICE_NAME}:${IMAGE_TAG}" \
+            --parameters "$PARAMS" \
+            --query "Command.CommandId" \
+            --output text)
+
+          echo "SSM CommandId: ${COMMAND_ID}"
+          aws ssm wait command-executed --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID" || true
+
+          STATUS=$(aws ssm get-command-invocation \
+            --command-id "$COMMAND_ID" \
+            --instance-id "$INSTANCE_ID" \
+            --query "Status" \
+            --output text)
+
+          echo "=== EC2 STDOUT ==="
+          aws ssm get-command-invocation \
+            --command-id "$COMMAND_ID" \
+            --instance-id "$INSTANCE_ID" \
+            --query "StandardOutputContent" \
+            --output text
+
+          if [ "$STATUS" != "Success" ]; then
+            echo "=== EC2 STDERR ==="
+            aws ssm get-command-invocation \
+              --command-id "$COMMAND_ID" \
+              --instance-id "$INSTANCE_ID" \
+              --query "StandardErrorContent" \
+              --output text
+            echo "::error::Deploy thất bại trên EC2 ${INSTANCE_ID} (status=${STATUS})"
+            exit 1
+          fi

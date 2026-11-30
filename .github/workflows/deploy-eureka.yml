@@ -38,6 +38,17 @@ jobs:
           build-args: MODULE=infrastructure/eureka-server
           platforms: linux/amd64
           push: true
-          tags: ${{ vars.DOCKERHUB_USERNAME }}/eureka-server:sha-${{ github.sha }}
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/eureka-server:sha-${{ github.sha }}
+            ${{ vars.DOCKERHUB_USERNAME }}/eureka-server:staging
           cache-from: type=gha,scope=eureka-server
           cache-to: type=gha,mode=max,scope=eureka-server
+
+  deploy:
+    needs: build
+    uses: ./.github/workflows/_reusable-ssm-deploy.yml
+    with:
+      ec2_role: platform
+      service_name: eureka-server
+      image_tag: sha-${{ github.sha }}
+    secrets: inherit

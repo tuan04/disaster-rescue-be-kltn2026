@@ -94,11 +94,7 @@ public class AuthController {
         }
 
         try {
-            if (jwtUtils.isTokenExpired(actualRefreshToken)) {
-                throw new BusinessException(ErrorCode.UNAUTHORIZED, "Refresh token is expired");
-            }
-
-            UUID userId = jwtUtils.extractId(actualRefreshToken);
+            UUID userId = jwtUtils.extractRefreshUserId(actualRefreshToken);
             if (userId == null) {
                 throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid token payload: Missing User ID");
             }
@@ -107,20 +103,12 @@ public class AuthController {
                 throw new BusinessException(ErrorCode.UNAUTHORIZED, "Refresh token has been revoked");
             }
 
-            if (!userService.checkUserExist(userId)) {
-                throw new BusinessException(ErrorCode.UNAUTHORIZED, "User not found");
-            }
-
-            UserInfoResponse userInfoResponse = UserInfoResponse.builder()
-                    .id(userId)
-                    .teamId(jwtUtils.extractTeamId(actualRefreshToken))
-                    .fullName(jwtUtils.extractFullName(actualRefreshToken))
-                    .role(jwtUtils.extractRole(actualRefreshToken))
-                    .phone(jwtUtils.extractPhone(actualRefreshToken))
-                    .build();
+            // Only use the verified token for identity; reload mutable claims from DB.
+            UserInfoResponse userInfoResponse = authService.getUserInfoForRefresh(userId);
             String accessToken = jwtUtils.generateAccessToken(userInfoResponse);
+            String refreshToken = jwtUtils.generateRefreshToken(userInfoResponse);
 
-            ResponseCookie cookie = ResponseCookie.from("refreshToken", actualRefreshToken)
+            ResponseCookie cookie = ResponseCookie.from("refreshToken", refreshToken)
                     .httpOnly(true)
                     .secure(cookieSecure)
                     .path("/")
@@ -132,11 +120,11 @@ public class AuthController {
             LoginResponse loginResponse = LoginResponse.builder()
                     .accessToken(accessToken)
                     .userInfoResponse(userInfoResponse)
-                    .refreshToken(actualRefreshToken)
+                    .refreshToken(refreshToken)
                     .build();
             return ResponseEntity.ok(ApiResponse.success(loginResponse));
-        } catch (io.jsonwebtoken.JwtException e) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid refresh token: " + e.getMessage());
+        } catch (io.jsonwebtoken.JwtException | IllegalArgumentException e) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid refresh token");
         }
     }
 

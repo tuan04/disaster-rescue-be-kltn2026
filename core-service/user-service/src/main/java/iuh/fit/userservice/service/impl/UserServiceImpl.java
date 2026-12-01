@@ -146,7 +146,10 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public AdminUserResponse createUserByAdmin(AdminUserRequest request) {
+    public AdminUserResponse createUserByAdmin(
+            AdminUserRequest request,
+            MultipartFile avatar
+    ) {
         validateAdminRequest(request);
 
         if (request.password() == null || request.password().isBlank()) {
@@ -166,14 +169,15 @@ public class UserServiceImpl implements UserService {
         User user = new User();
         applyAdminRequest(user, request);
 
-        return saveAdminUser(user);
+        return saveAdminUser(user, avatar);
     }
 
     @Override
     @Transactional
     public AdminUserResponse updateUser(
             UUID userId,
-            AdminUserRequest request
+            AdminUserRequest request,
+            MultipartFile avatar
     ) {
         validateAdminRequest(request);
 
@@ -191,7 +195,7 @@ public class UserServiceImpl implements UserService {
 
         applyAdminRequest(user, request);
 
-        return saveAdminUser(user);
+        return saveAdminUser(user, avatar);
     }
 
 
@@ -253,9 +257,16 @@ public class UserServiceImpl implements UserService {
         }
     }
 
-    private AdminUserResponse saveAdminUser(User user) {
+    private AdminUserResponse saveAdminUser(User user, MultipartFile avatar) {
         try {
             User savedUser = userRepository.saveAndFlush(user);
+
+            if (avatar != null && !avatar.isEmpty()) {
+                String avatarUrl = s3Service.uploadAvatar(savedUser.getId(), avatar);
+                savedUser.setAvatarUrl(avatarUrl);
+                savedUser = userRepository.saveAndFlush(savedUser);
+            }
+
             return AdminUserResponse.fromEntity(savedUser);
         } catch (DataIntegrityViolationException exception) {
             throw new BusinessException(
@@ -369,7 +380,6 @@ public class UserServiceImpl implements UserService {
 
         userRepository.save(user);
     }
-
 
     @Transactional(readOnly = true)
     public Slice<UUID> getUserIds(int page, int size) {

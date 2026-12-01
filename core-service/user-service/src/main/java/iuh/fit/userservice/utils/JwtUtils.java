@@ -177,8 +177,7 @@ public class JwtUtils {
 
 
     public String generateRefreshToken(UserInfoResponse userInfo) {
-        // Giữ các claim hiện có để không làm thiếu dữ liệu
-        // mà controller refresh hiện tại đang đọc.
+        // Claims are supplied from the current database user snapshot.
         Map<String, Object> claims = buildUserClaims(userInfo);
 
         return buildToken(
@@ -202,6 +201,22 @@ public class JwtUtils {
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
+    }
+
+    public UUID extractRefreshUserId(String token) {
+        Claims claims = Jwts.parserBuilder()
+                .setSigningKey(publicKey)
+                .requireIssuer(TOKEN_ISSUER)
+                .requireAudience(AUTH_AUDIENCE)
+                .require(TOKEN_TYPE_CLAIM, REFRESH_TOKEN_TYPE)
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
+        if (claims.getExpiration() == null) {
+            throw new io.jsonwebtoken.JwtException("Missing refresh token expiration");
+        }
+        String id = claims.get("id", String.class);
+        return id == null ? null : UUID.fromString(id);
     }
 
     private <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {

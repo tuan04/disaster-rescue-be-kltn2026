@@ -2,7 +2,7 @@ name: Build Integration image
 
 on:
   push:
-    branches: [chore/setup-staging]
+    branches: [main]
     paths:
       - '.github/workflows/deploy-integration.yml'
       - 'Dockerfile'

@@ -2,7 +2,7 @@ name: Deploy Caddy (Reverse Proxy)
 
 on:
   push:
-    branches: [chore/setup-staging]
+    branches: [main]
     paths:
       - '.github/workflows/deploy-caddy.yml'
       - 'deploy/platform/Caddyfile'

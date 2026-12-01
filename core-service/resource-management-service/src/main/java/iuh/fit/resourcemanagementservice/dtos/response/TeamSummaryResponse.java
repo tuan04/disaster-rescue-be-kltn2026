@@ -1,6 +1,7 @@
 package iuh.fit.resourcemanagementservice.dtos.response;
 
 import iuh.fit.resourcemanagementservice.entity.CampaignTeam;
+import iuh.fit.resourcemanagementservice.enums.TeamApprovalStatus;
 import iuh.fit.resourcemanagementservice.enums.TeamStatus;
 
 import java.util.List;
@@ -14,7 +15,8 @@ public record TeamSummaryResponse(
         String leaderPhone,
         List<String> vehicles,
         String campaignName,
-        TeamStatus status
+        TeamStatus status,
+        TeamApprovalStatus approvalStatus
 ) {
     public static TeamSummaryResponse fromEntity(CampaignTeam team) {
         return new TeamSummaryResponse(
@@ -25,7 +27,8 @@ public record TeamSummaryResponse(
                 team.getLeaderPhone(),
                 team.getVehicles(),
                 team.getCampaign() != null ? team.getCampaign().getName() : null,
-                team.getStatus()
+                team.getStatus(),
+                team.getApprovalStatus()
         );
     }
 }

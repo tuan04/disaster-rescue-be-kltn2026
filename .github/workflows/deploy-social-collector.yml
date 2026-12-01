@@ -2,7 +2,7 @@ name: Build Social Collector image
 
 on:
   push:
-    branches: [chore/setup-staging]
+    branches: [main]
     paths:
       - '.github/workflows/deploy-social-collector.yml'
       - 'core-service/social-collector/**'

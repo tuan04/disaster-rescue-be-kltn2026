@@ -2,7 +2,7 @@ name: Deploy Messaging (Redis, Kafka, n8n)
 
 on:
   push:
-    branches: [chore/setup-staging]
+    branches: [main]
     paths:
       - '.github/workflows/deploy-messaging.yml'
       - 'deploy/messaging/docker-compose.yml'

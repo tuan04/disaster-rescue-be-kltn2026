@@ -2,7 +2,7 @@ name: Build Notification image
 
 on:
   push:
-    branches: [chore/setup-staging]
+    branches: [main]
     paths:
       - '.github/workflows/deploy-notification.yml'
       - 'Dockerfile'

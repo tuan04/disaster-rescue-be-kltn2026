@@ -2,7 +2,7 @@ name: Build Dispatch image
 
 on:
   push:
-    branches: [chore/setup-staging]
+    branches: [main]
     paths:
       - '.github/workflows/deploy-dispatch.yml'
       - 'Dockerfile'

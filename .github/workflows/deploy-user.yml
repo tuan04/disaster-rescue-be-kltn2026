@@ -2,7 +2,7 @@ name: Build User image
 
 on:
   push:
-    branches: [chore/setup-staging]
+    branches: [main]
     paths:
       - '.github/workflows/deploy-user.yml'
       - 'Dockerfile'

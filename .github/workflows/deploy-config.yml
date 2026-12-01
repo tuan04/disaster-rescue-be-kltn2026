@@ -2,7 +2,7 @@ name: Build Config image
 
 on:
   push:
-    branches: [chore/setup-staging]
+    branches: [main]
     paths:
       - '.github/workflows/deploy-config.yml'
       - 'Dockerfile'

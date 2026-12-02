@@ -3,6 +3,14 @@ services:
     image: ${DOCKERHUB_USERNAME}/eureka-server:${IMAGE_TAG:-staging}
     container_name: eureka-server
     restart: unless-stopped
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-southeast-1
+        awslogs-group: /disaster-rescue/prod/eureka-server
+        awslogs-stream: eureka-server
+        mode: non-blocking
+        max-buffer-size: "4m"
     ports:
       - "8761:8761"
     environment:
@@ -16,6 +24,14 @@ services:
     image: ${DOCKERHUB_USERNAME}/config-service:${IMAGE_TAG:-staging}
     container_name: config-service
     restart: unless-stopped
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-southeast-1
+        awslogs-group: /disaster-rescue/prod/config-service
+        awslogs-stream: config-service
+        mode: non-blocking
+        max-buffer-size: "4m"
     depends_on:
       - eureka-server
     ports:
@@ -32,6 +48,14 @@ services:
     image: ${DOCKERHUB_USERNAME}/api-gateway:${IMAGE_TAG:-staging}
     container_name: api-gateway
     restart: unless-stopped
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-southeast-1
+        awslogs-group: /disaster-rescue/prod/api-gateway
+        awslogs-stream: api-gateway
+        mode: non-blocking
+        max-buffer-size: "4m"
     depends_on:
       - eureka-server
       - config-service
@@ -54,6 +78,14 @@ services:
     image: caddy:2-alpine
     container_name: caddy
     restart: unless-stopped
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-southeast-1
+        awslogs-group: /disaster-rescue/prod/caddy
+        awslogs-stream: caddy
+        mode: non-blocking
+        max-buffer-size: "4m"
     depends_on:
       - api-gateway
     ports:

@@ -28,7 +28,7 @@ public class DispatchSocialOutboxScheduler {
 
         if (publishedCount > 0) {
             log.info(
-                    "Dispatch da danh dau SENT cho {} su kien social",
+                    "event=social_outbox_published service=dispatch-service count={}",
                     publishedCount
             );
         }

@@ -1,5 +1,9 @@
 package iuh.fit.notificationservice.services;
 
+import iuh.fit.common.logging.BusinessLog;
+
+import lombok.extern.slf4j.Slf4j;
+
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.common.kafka.dto.SOSResponse;
@@ -23,6 +27,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class NotificationService {
 
 
@@ -62,6 +67,7 @@ public class NotificationService {
                 .build();
 
         webSocketNotificationService.sendToUser(targetUserId, socketMessage);
+        BusinessLog.afterCommit(log, "event=notification_persisted service=notification-service notificationId={} userId={} referenceId={}", savedNotification.getId(), targetUserId, referenceId);
     }
 
     /** Live map alerts are ephemeral; only the rescue request itself is persisted. */
@@ -81,6 +87,7 @@ public class NotificationService {
                 .build();
         // Public map channel: do not broadcast phone numbers or free-form personal content.
         webSocketNotificationService.broadcast("/topic/map/sos", message);
+        log.info("event=sos_broadcast_dispatched service=notification-service rescueRequestId={}", event.id());
     }
 
     @Transactional(readOnly = true)
@@ -139,11 +146,13 @@ public class NotificationService {
 
         userNotification.setIsRead(true);
         userNotificationRepository.save(userNotification);
+        BusinessLog.afterCommit(log, "event=notification_marked_read service=notification-service notificationId={} userId={}", userNotificationId, userId);
     }
 
     @Transactional
     public void markAllAsRead(UUID userId) {
         userNotificationRepository.markAllAsReadByUserId(userId);
+        BusinessLog.afterCommit(log, "event=notifications_marked_read service=notification-service userId={}", userId);
     }
 
     @Transactional
@@ -154,10 +163,12 @@ public class NotificationService {
 
         userNotification.setIsDeleted(true);
         userNotificationRepository.save(userNotification);
+        BusinessLog.afterCommit(log, "event=notification_deleted service=notification-service notificationId={} userId={}", userNotificationId, userId);
     }
 
     @Transactional
     public void markAllAsDeleted(UUID userId) {
         userNotificationRepository.markAllAsDeletedByUserId(userId);
+        BusinessLog.afterCommit(log, "event=notifications_deleted service=notification-service userId={}", userId);
     }
 }

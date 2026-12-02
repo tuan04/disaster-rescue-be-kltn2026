@@ -16,7 +16,7 @@ public class SendPushNotification {
 
     @KafkaListener(topics = "sos-event", groupId = "notification-group")
     public void sendPushNotification(SOSResponse event) {
-        System.out.println("Received SOS event: " + event.toString());
+        log.info("event=sos_received service=notification-service rescueRequestId={}", event == null ? null : event.id());
         notificationService.processSOSEvent(event);
     }
 }

@@ -14,6 +14,7 @@ public class SmsEventProducer {
     private final KafkaTemplate<String, Object> kafkaTemplate;
 
     public void publishSmsEvent(SOSRequest smsEvent) {
+        log.info("event=sms_sos_event_publish_requested service=integration-service topic={}", TOPIC_NAME);
         kafkaTemplate.send(TOPIC_NAME, smsEvent);
     }
 }

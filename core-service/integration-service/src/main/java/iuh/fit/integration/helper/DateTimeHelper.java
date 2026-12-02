@@ -1,5 +1,6 @@
 package iuh.fit.integration.helper;
 
+import iuh.fit.common.logging.LogValue;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.*;
@@ -76,7 +77,7 @@ public final class DateTimeHelper {
             }
         }
 
-        log.warn("Không thể parse ngày giờ [{}] về Instant", rawDate);
+        log.warn("event=date_parse_failed service=integration-service rawDate={}", LogValue.id(rawDate));
         return null;
     }
 }

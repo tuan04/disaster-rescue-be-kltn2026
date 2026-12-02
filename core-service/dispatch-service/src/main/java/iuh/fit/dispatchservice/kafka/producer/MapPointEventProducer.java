@@ -25,10 +25,10 @@ public class MapPointEventProducer {
             ).whenComplete((result, exception) -> {
                 if (exception != null) {
                     log.error(
-                            "Gửi Kafka thất bại: topic={}, mapPointId={}",
+                            "event=map_point_event_publish_failed service=dispatch-service topic={} mapPointId={} errorType={}",
                             MapPointCreatedEvent.TOPIC,
                             event.mapPointId(),
-                            exception
+                            exception.getClass().getSimpleName()
                     );
                     return;
                 }
@@ -36,7 +36,7 @@ public class MapPointEventProducer {
                 var metadata = result.getRecordMetadata();
 
                 log.info(
-                        "Gửi Kafka thành công: topic={}, mapPointId={}, partition={}, offset={}",
+                        "event=map_point_event_published service=dispatch-service topic={} mapPointId={} partition={} offset={}",
                         metadata.topic(),
                         event.mapPointId(),
                         metadata.partition(),
@@ -46,9 +46,10 @@ public class MapPointEventProducer {
 
         } catch (RuntimeException exception) {
             log.error(
-                    "Lỗi khi gọi gửi Kafka: mapPointId={}",
+                    "event=map_point_event_publish_failed service=dispatch-service topic={} mapPointId={} errorType={}",
+                    MapPointCreatedEvent.TOPIC,
                     event.mapPointId(),
-                    exception
+                    exception.getClass().getSimpleName()
             );
         }
     }

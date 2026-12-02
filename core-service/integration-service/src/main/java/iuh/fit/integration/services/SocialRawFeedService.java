@@ -1,5 +1,7 @@
 package iuh.fit.integration.services;
 
+import lombok.extern.slf4j.Slf4j;
+
 
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
@@ -22,6 +24,7 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SocialRawFeedService {
     private final SocialRawFeedQueryRepository queryRepository;
     private final SocialRawFeedRepository feedRepository;
@@ -32,7 +35,7 @@ public class SocialRawFeedService {
             Pageable pageable
     ) {
 
-        System.out.println("request: " + request);
+
 
         Sort sort = Sort.by(
                 Sort.Order.desc("receivedAt"),
@@ -128,6 +131,7 @@ public class SocialRawFeedService {
             );
         }
 
+        log.info("event=social_feed_updated service=integration-service feedId={}", iuh.fit.common.logging.LogValue.id(feedId));
         return updated;
     }
 }

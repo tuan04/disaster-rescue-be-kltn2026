@@ -10,9 +10,11 @@ import iuh.fit.notificationservice.repositories.NotificationRepository;
 import iuh.fit.notificationservice.repositories.UserNotificationRepository;
 import iuh.fit.notificationservice.socket.WebSocketNotificationService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MapPointNotificationService {
@@ -32,6 +34,8 @@ public class MapPointNotificationService {
         var userIds = allUserRecipientService.findAllUserIds();
 
         if (userIds.isEmpty()) {
+            log.warn("event=map_point_notification_skipped service=notification-service reason=no_recipients mapPointId={}",
+                    event.mapPointId());
             return;
         }
 
@@ -74,6 +78,8 @@ public class MapPointNotificationService {
 
         // 3. Transaction đã commit thành công mới gửi socket.
         if (message != null) {
+            log.info("event=map_point_notification_persisted service=notification-service mapPointId={} notificationId={} recipientCount={}",
+                    event.mapPointId(), message.id(), userIds.size());
             socketService.sendToUsers(userIds, message);
         }
     }

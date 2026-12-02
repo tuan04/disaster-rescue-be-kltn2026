@@ -2,6 +2,7 @@ package iuh.fit.dispatchservice.kafka.consumer;
 
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
+import iuh.fit.common.logging.LogValue;
 import iuh.fit.common.social.SocialEvents;
 import iuh.fit.dispatchservice.services.SocialRescueDispatchService;
 import lombok.RequiredArgsConstructor;
@@ -59,8 +60,8 @@ public class SocialApprovedConsumer {
         // true: vừa tạo yêu cầu mới và lưu outbox thành công.
         if (created) {
             log.info(
-                    "Da tao yeu cau tu feed={}, eventId={}, partition={}, offset={}",
-                    event.externalId(),
+                    "event=social_approved_processed service=dispatch-service externalId={} eventId={} partition={} offset={}",
+                    LogValue.id(event.externalId()),
                     event.eventId(),
                     record.partition(),
                     record.offset()
@@ -71,8 +72,8 @@ public class SocialApprovedConsumer {
             // false: externalId đã được xử lý trước đó.
             // Đây là kết quả hợp lệ khi Kafka giao lại sự kiện.
             log.debug(
-                    "Feed da duoc xu ly, externalId={}, partition={}, offset={}",
-                    event.externalId(),
+                    "event=social_approved_skipped service=dispatch-service reason=duplicate externalId={} partition={} offset={}",
+                    LogValue.id(event.externalId()),
                     record.partition(),
                     record.offset()
             );

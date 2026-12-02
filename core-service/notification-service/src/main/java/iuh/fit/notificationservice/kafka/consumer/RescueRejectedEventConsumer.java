@@ -21,7 +21,7 @@ public class RescueRejectedEventConsumer {
 
     @KafkaListener(topics = RescueRejectedEvent.TOPIC_NAME)
     public void consume(RescueRejectedEvent event) {
-        log.info("Received rescue rejection: assignmentId={}, requestId={}, teamId={}",
+        log.info("event=rescue_rejection_received service=notification-service assignmentId={} rescueRequestId={} teamId={}",
                 event.assignmentId(), event.requestId(), event.teamId());
         notificationService.notifyTeamRejected(event);
         // Admin/điều phối chỉ nhận socket, không lưu thông báo cho những người nhận này.

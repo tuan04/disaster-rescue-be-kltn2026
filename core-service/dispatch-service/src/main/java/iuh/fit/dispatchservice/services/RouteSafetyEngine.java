@@ -92,7 +92,7 @@ public class RouteSafetyEngine {
         });
 
         EvaluatedRoute chosenRoute = evaluatedRoutes.get(0);
-        log.info("Selected safest route: hits={}, minDistance={}m, duration={}s (original index={})",
+        log.info("event=safest_route_selected service=dispatch-service hazardHits={} minDistanceMeters={} durationSeconds={} routeIndex={}",
                 chosenRoute.hazardHits,
                 String.format("%.1f", chosenRoute.minDistanceToHazard),
                 chosenRoute.durationSeconds,

@@ -127,13 +127,13 @@ public class WeatherService {
             weatherCache.put(cacheKey, response);
             return response;
         } catch (RestClientResponseException ex) {
-            log.warn("Weather widget upstream error: source={}, status={}", source, ex.getStatusCode().value());
+            log.warn("event=weather_upstream_failed service=integration-service source={} status={}", source, ex.getStatusCode().value());
             if (source == WeatherLocationSource.IP && isLocationNotFoundError(ex)) {
                 throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Chưa xác định được khu vực");
             }
             throw new BusinessException(ErrorCode.BAD_GATEWAY, WIDGET_SYSTEM_ERROR_MSG);
         } catch (Exception ex) {
-            log.warn("Weather widget error: source={}, errorType={}", source, ex.getClass().getSimpleName());
+            log.warn("event=weather_lookup_failed service=integration-service source={} errorType={}", source, ex.getClass().getSimpleName());
             throw new BusinessException(ErrorCode.BAD_GATEWAY, WIDGET_SYSTEM_ERROR_MSG);
         }
     }

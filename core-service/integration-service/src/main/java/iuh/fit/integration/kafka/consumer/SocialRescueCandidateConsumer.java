@@ -1,5 +1,7 @@
 package iuh.fit.integration.kafka.consumer;
 
+import lombok.extern.slf4j.Slf4j;
+
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.integration.dtos.request.SocialRescueCandidateDto;
@@ -15,6 +17,7 @@ import java.util.List;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class SocialRescueCandidateConsumer {
     private final ObjectMapper objectMapper;
     private final SocialRescueCandidateService service;
@@ -34,7 +37,7 @@ public class SocialRescueCandidateConsumer {
         var root = objectMapper.readTree(payload);
 
 
-        System.out.println("Received payload: " + payload);
+        log.debug("event=social_candidates_received service=integration-service");
 
 
 

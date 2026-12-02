@@ -15,7 +15,7 @@ public class RescueAssignedEventConsumer {
 
     @KafkaListener(topics = RescueAssignedEvent.TOPIC_NAME)
     public void consume(RescueAssignedEvent event) {
-        log.info("Received rescue assignment: assignmentId={}, requestId={}, teamId={}",
+        log.info("event=rescue_assignment_received service=notification-service assignmentId={} rescueRequestId={} teamId={}",
                 event.assignmentId(), event.requestId(), event.teamId());
         notificationService.notifyTeam(event);
     }

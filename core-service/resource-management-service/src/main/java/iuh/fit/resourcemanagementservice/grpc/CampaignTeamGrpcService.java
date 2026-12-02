@@ -6,12 +6,14 @@ import iuh.fit.resourcemanagementservice.entity.CampaignTeam;
 import iuh.fit.resourcemanagementservice.services.CampaignTeamService;
 import iuh.fit.resourcemanagementservice.services.TeamNotificationRecipientService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.grpc.server.service.GrpcService;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @GrpcService
 @RequiredArgsConstructor
 public class CampaignTeamGrpcService extends ResourceTeamGrpcServiceGrpc.ResourceTeamGrpcServiceImplBase {
@@ -34,6 +36,8 @@ public class CampaignTeamGrpcService extends ResourceTeamGrpcServiceGrpc.Resourc
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();
+        log.debug("event=team_by_leader_grpc_served service=resource-management-service userId={} teamId={}",
+                leaderId, team.getId());
     }
 
     @Override
@@ -49,6 +53,8 @@ public class CampaignTeamGrpcService extends ResourceTeamGrpcServiceGrpc.Resourc
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();
+        log.debug("event=is_leader_grpc_served service=resource-management-service userId={} teamId={} isLeader={}",
+                leaderId, teamId, isLeader);
     }
 
 
@@ -85,6 +91,8 @@ public class CampaignTeamGrpcService extends ResourceTeamGrpcServiceGrpc.Resourc
         responseObserver.onNext(response);
 
         responseObserver.onCompleted();
+        log.debug("event=notification_recipients_grpc_served service=resource-management-service teamCount={}",
+                teamIds.size());
     }
 
 

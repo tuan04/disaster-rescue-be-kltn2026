@@ -2,6 +2,7 @@ package iuh.fit.integration.kafka.consumer;
 
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
+import iuh.fit.common.logging.LogValue;
 import iuh.fit.common.social.SocialEvents;
 import iuh.fit.integration.services.SocialDispatchResultService;
 import lombok.RequiredArgsConstructor;
@@ -64,9 +65,8 @@ public class SocialRescueCreatedConsumer {
         // Ghi nhận việc đã tiếp nhận kết quả.
         // Log này cũng có thể xuất hiện khi Kafka giao lại cùng sự kiện.
         log.info(
-                "Da ghi nhan ket qua dispatch, externalId={}, "
-                        + "rescueRequestId={}, partition={}, offset={}",
-                event.externalId(),
+                "event=social_dispatch_result_received service=integration-service externalId={} rescueRequestId={} partition={} offset={}",
+                LogValue.id(event.externalId()),
                 event.rescue().id(),
                 record.partition(),
                 record.offset()

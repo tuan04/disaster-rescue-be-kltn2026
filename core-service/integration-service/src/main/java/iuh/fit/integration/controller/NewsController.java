@@ -34,7 +34,7 @@ public class NewsController {
             @RequestBody List<NewsIngestDto> dtos
     ) {
         if (apiKey == null || !apiKey.equals(expectedSecretKey)) {
-            log.warn("Từ chối request ingest: Header X-API-KEY không hợp lệ hoặc bị thiếu");
+            log.warn("event=news_ingest_rejected service=integration-service reason=invalid_api_key");
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
 

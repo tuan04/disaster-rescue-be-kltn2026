@@ -1,5 +1,9 @@
 package iuh.fit.resourcemanagementservice.services;
 
+import iuh.fit.common.logging.BusinessLog;
+
+import lombok.extern.slf4j.Slf4j;
+
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.common.response.PageResponse;
@@ -22,6 +26,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ItemService {
 
     private final ItemRepository itemRepository;
@@ -78,6 +83,7 @@ public class ItemService {
         }
 
         Item saved = itemRepository.save(itemToSave);
+        BusinessLog.afterCommit(log, "event=item_created_or_restored service=resource-management-service itemId={}", saved.getId());
         return ItemResponse.fromEntity(saved);
     }
 
@@ -123,6 +129,7 @@ public class ItemService {
         }
 
         Item updated = itemRepository.save(existing);
+        BusinessLog.afterCommit(log, "event=item_updated service=resource-management-service itemId={}", updated.getId());
         return ItemResponse.fromEntity(updated);
     }
 
@@ -139,6 +146,7 @@ public class ItemService {
 
         existing.setIsDeleted(true);
         itemRepository.save(existing);
+        BusinessLog.afterCommit(log, "event=item_deleted service=resource-management-service itemId={}", id);
     }
 
     @Transactional(readOnly = true)

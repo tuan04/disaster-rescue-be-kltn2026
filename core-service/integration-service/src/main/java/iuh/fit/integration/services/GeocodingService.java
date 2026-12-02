@@ -37,8 +37,7 @@ public class GeocodingService {
                 return response.results().get(0).formatted_address();
             }
         } catch (Exception e) {
-            log.error("Error calling Goong Geocoding API for coordinates: ({}, {}). Message: {}",
-                    latitude, longitude, e.getMessage(), e);
+            log.error("event=geocoding_failed service=integration-service errorType={}", e.getClass().getSimpleName());
         }
         return "Tọa độ (" + latitude + ", " + longitude + ")";
     }
@@ -63,7 +62,7 @@ public class GeocodingService {
                 }
             }
         } catch (Exception e) {
-            log.warn("Goong reverse geocoding failed for ({}, {}): {}", latitude, longitude, e.getMessage());
+            log.warn("event=reverse_geocoding_failed service=integration-service errorType={}", e.getClass().getSimpleName());
         }
         return null;
     }

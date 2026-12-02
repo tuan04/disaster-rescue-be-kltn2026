@@ -1,5 +1,7 @@
 package iuh.fit.resourcemanagementservice.services;
 
+import lombok.extern.slf4j.Slf4j;
+
 import iuh.fit.resourcemanagementservice.dtos.redis.TeamLocation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.geo.Circle;
@@ -22,6 +24,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class RedisService {
 
     public static final String RESCUER_MEMBERSHIP_LOCK_KEY = "lock:rescuer:membership:";
@@ -59,7 +62,7 @@ public class RedisService {
             TeamLocation location) {
         String key = TEAM_LOCATION_KEY + campaignTeamId;
 
-        System.out.println("Saving location for team " + campaignTeamId + ": " + location.latitude() + ", " + location.longitude());
+        log.debug("event=team_location_update_requested service=resource-management-service teamId={}", campaignTeamId);
 
         saveLocationGIS(location.latitude(), location.longitude(), campaignTeamId);
 

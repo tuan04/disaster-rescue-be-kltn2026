@@ -18,6 +18,8 @@ public class TeamLocationTrackConsumer {
 
     @KafkaListener(topics = LOCATION_TOPIC, groupId = "dispatch-location-track-group")
     public void consumeTeamLocationUpdate(TeamLocationUpdatedEvent event) {
+        log.debug("event=team_location_track_received service=dispatch-service teamId={}",
+                event == null ? null : event.teamId());
         teamLocationTrackService.appendPointIfActive(event);
     }
 }

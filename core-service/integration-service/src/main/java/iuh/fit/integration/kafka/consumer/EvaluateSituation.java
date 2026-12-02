@@ -17,7 +17,7 @@ public class EvaluateSituation {
 
     @KafkaListener(topics = "sos-event", groupId = "ai-evaluation-group")
     public void evaluateSituation(SOSResponse event) {
-        log.info("Received SOS event: {}", event);
+        log.info("event=sos_evaluation_received service=integration-service rescueRequestId={}", event == null ? null : event.id());
         rescueEvaluateAIProducer.publishAIEvaluationNotification(event);
     }
 }

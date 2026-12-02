@@ -19,13 +19,13 @@ public class RescueEventConsumer {
 
     @KafkaHandler
     public void consumeRescueCompletedEvent(RescueCompletedEvent event) {
-        log.info("Received RescueCompletedEvent from topic {}: {}", RescueCompletedEvent.TOPIC_NAME, event);
+        log.info("event=rescue_completion_received service=resource-management-service rescueRequestId={}", event.requestId());
         campaignTeamService.setTeamReady(event.campaignTeamId());
     }
 
     @KafkaHandler
     public void consumeRescueCanceledEvent(RescueCanceledEvent event) {
-        log.info("Received RescueCanceledEvent from topic {}: {}", RescueCanceledEvent.TOPIC_NAME, event);
+        log.info("event=rescue_cancellation_received service=resource-management-service rescueRequestId={}", event.requestId());
         campaignTeamService.setTeamReady(event.campaignTeamId());
     }
 }

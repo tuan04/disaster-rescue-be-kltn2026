@@ -16,6 +16,7 @@ import iuh.fit.userservice.utils.JwtUtils;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
@@ -59,6 +61,7 @@ public class AuthController {
         UserInfoResponse userInfoResponse = authService.login(request);
         String accessToken = jwtUtils.generateAccessToken(userInfoResponse);
         String refreshToken = jwtUtils.generateRefreshToken(userInfoResponse);
+        log.info("event=login_tokens_issued service=user-service userId={}", userInfoResponse.getId());
         if ("MOBILE".equalsIgnoreCase(clientType)) {
             LoginResponse loginResponse = new LoginResponse(accessToken, refreshToken, userInfoResponse);
             return ResponseEntity.ok(ApiResponse.success(loginResponse));
@@ -122,6 +125,7 @@ public class AuthController {
                     .userInfoResponse(userInfoResponse)
                     .refreshToken(refreshToken)
                     .build();
+            log.info("event=tokens_refreshed service=user-service userId={}", userId);
             return ResponseEntity.ok(ApiResponse.success(loginResponse));
         } catch (io.jsonwebtoken.JwtException | IllegalArgumentException e) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid refresh token");
@@ -162,6 +166,7 @@ public class AuthController {
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, deleteCookie.toString());
 
+        log.info("event=logout_completed service=user-service userId={}", userIdFromAccessToken);
         return ResponseEntity.ok(ApiResponse.success(null, "Logout successful"));
     }
 
@@ -178,9 +183,11 @@ public class AuthController {
     public ResponseEntity<ApiResponse<?>> forgotVerifyOtp(@Validated @RequestBody OtpVerificationRequest otpVerificationRequest) {
         boolean isValidOtp = otpRedisService.verifyOtp("opt:" + otpVerificationRequest.getId(), otpVerificationRequest.getOtp());
         if (!isValidOtp) {
+            log.warn("event=password_reset_otp_rejected service=user-service reason=invalid_otp");
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Invalid OTP");
         }
         String resetToken = jwtUtils.generateResetToken(otpVerificationRequest.getPhoneNumber(), otpVerificationRequest.getId());
+        log.info("event=password_reset_otp_verified service=user-service userId={}", otpVerificationRequest.getId());
         ResetTokenResponse resetTokenResponse = ResetTokenResponse.builder()
                 .resetToken(resetToken)
                 .build();

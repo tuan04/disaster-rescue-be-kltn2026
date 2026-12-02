@@ -46,7 +46,7 @@ public class WeatherCache {
             }
             return objectMapper.readValue(raw, WeatherResponse.class);
         } catch (Exception ex) {
-            log.warn("Không đọc được cache thời tiết từ Redis, bỏ qua cache: {}", ex.getClass().getSimpleName());
+            log.warn("event=weather_cache_read_failed service=integration-service errorType={}", ex.getClass().getSimpleName());
             return null;
         }
     }
@@ -59,7 +59,7 @@ public class WeatherCache {
             String json = objectMapper.writeValueAsString(response);
             redisTemplate.opsForValue().set(key, json, CACHE_TTL);
         } catch (Exception ex) {
-            log.warn("Không ghi được cache thời tiết vào Redis: {}", ex.getClass().getSimpleName());
+            log.warn("event=weather_cache_write_failed service=integration-service errorType={}", ex.getClass().getSimpleName());
         }
     }
 

@@ -151,7 +151,10 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public AdminUserResponse createUserByAdmin(AdminUserRequest request) {
+    public AdminUserResponse createUserByAdmin(
+            AdminUserRequest request,
+            MultipartFile avatar
+    ) {
         validateAdminRequest(request);
 
         if (request.password() == null || request.password().isBlank()) {
@@ -181,7 +184,8 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public AdminUserResponse updateUser(
             UUID userId,
-            AdminUserRequest request
+            AdminUserRequest request,
+            MultipartFile avatar
     ) {
         validateAdminRequest(request);
 
@@ -264,9 +268,16 @@ public class UserServiceImpl implements UserService {
         }
     }
 
-    private AdminUserResponse saveAdminUser(User user) {
+    private AdminUserResponse saveAdminUser(User user, MultipartFile avatar) {
         try {
             User savedUser = userRepository.saveAndFlush(user);
+
+            if (avatar != null && !avatar.isEmpty()) {
+                String avatarUrl = s3Service.uploadAvatar(savedUser.getId(), avatar);
+                savedUser.setAvatarUrl(avatarUrl);
+                savedUser = userRepository.saveAndFlush(savedUser);
+            }
+
             return AdminUserResponse.fromEntity(savedUser);
         } catch (DataIntegrityViolationException exception) {
             log.warn("event=admin_user_save_rejected service=user-service reason=data_conflict");
@@ -383,7 +394,6 @@ public class UserServiceImpl implements UserService {
         userRepository.save(user);
         BusinessLog.afterCommit(log, "event=password_changed service=user-service userId={}", user.getId());
     }
-
 
     @Transactional(readOnly = true)
     public Slice<UUID> getUserIds(int page, int size) {

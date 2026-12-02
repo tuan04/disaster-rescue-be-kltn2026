@@ -18,6 +18,15 @@ services:
     networks:
       - app_net
 
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-southeast-1
+        awslogs-group: /disaster-rescue/prod/dispatch-service
+        awslogs-stream: dispatch-service
+        mode: non-blocking
+        max-buffer-size: "4m"
+
   notification-service:
     image: ${DOCKERHUB_USERNAME}/notification-service:${IMAGE_TAG:-staging}
     container_name: notification-service
@@ -36,6 +45,15 @@ services:
       - /opt/kltn/keys:/app/keys:ro
     networks:
       - app_net
+
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-southeast-1
+        awslogs-group: /disaster-rescue/prod/notification-service
+        awslogs-stream: notification-service
+        mode: non-blocking
+        max-buffer-size: "4m"
 
 networks:
   app_net:

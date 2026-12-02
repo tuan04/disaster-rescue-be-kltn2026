@@ -3,6 +3,14 @@ services:
     image: ${DOCKERHUB_USERNAME}/user-service:${IMAGE_TAG:-staging}
     container_name: user-service
     restart: unless-stopped
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-southeast-1
+        awslogs-group: /disaster-rescue/prod/user-service
+        awslogs-stream: user-service
+        mode: non-blocking
+        max-buffer-size: "4m"
     ports:
       - "8081:8081"
       - "9091:9091"
@@ -23,6 +31,14 @@ services:
     image: ${DOCKERHUB_USERNAME}/resource-management-service:${IMAGE_TAG:-staging}
     container_name: resource-management-service
     restart: unless-stopped
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-southeast-1
+        awslogs-group: /disaster-rescue/prod/resource-management-service
+        awslogs-stream: resource-management-service
+        mode: non-blocking
+        max-buffer-size: "4m"
     depends_on:
       - user-service
     ports:

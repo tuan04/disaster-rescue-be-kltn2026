@@ -3,6 +3,14 @@ services:
     image: ${DOCKERHUB_USERNAME}/integration-service:${IMAGE_TAG:-staging}
     container_name: integration-service
     restart: unless-stopped
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-southeast-1
+        awslogs-group: /disaster-rescue/prod/integration-service
+        awslogs-stream: integration-service
+        mode: non-blocking
+        max-buffer-size: "4m"
     ports:
       - "8085:8085"
       - "9095:9095"
@@ -23,6 +31,14 @@ services:
     image: ${DOCKERHUB_USERNAME}/social-collector:${IMAGE_TAG:-staging}
     container_name: social-collector
     restart: unless-stopped
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-southeast-1
+        awslogs-group: /disaster-rescue/prod/social-collector
+        awslogs-stream: social-collector
+        mode: non-blocking
+        max-buffer-size: "4m"
     ports:
       - "3000:3000"
     environment:

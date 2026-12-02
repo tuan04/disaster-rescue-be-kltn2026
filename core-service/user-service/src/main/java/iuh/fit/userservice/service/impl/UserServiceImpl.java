@@ -174,7 +174,7 @@ public class UserServiceImpl implements UserService {
         User user = new User();
         applyAdminRequest(user, request);
 
-        AdminUserResponse response = saveAdminUser(user);
+        AdminUserResponse response = saveAdminUser(user, avatar);
         BusinessLog.afterCommit(log, "event=admin_user_created service=user-service userId={} role={} deleted={}",
                 user.getId(), user.getEffectiveRole(), user.isDeleted());
         return response;
@@ -203,7 +203,7 @@ public class UserServiceImpl implements UserService {
 
         applyAdminRequest(user, request);
 
-        AdminUserResponse response = saveAdminUser(user);
+        AdminUserResponse response = saveAdminUser(user, avatar);
         BusinessLog.afterCommit(log, "event=admin_user_updated service=user-service userId={} role={} deleted={}",
                 user.getId(), user.getEffectiveRole(), user.isDeleted());
         return response;

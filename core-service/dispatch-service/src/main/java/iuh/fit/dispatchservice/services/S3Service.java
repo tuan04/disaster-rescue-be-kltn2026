@@ -3,6 +3,7 @@ package iuh.fit.dispatchservice.services;
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class S3Service {
@@ -44,6 +46,7 @@ public class S3Service {
                 .contentType(contentType)
                 .build();
         s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
+        log.info("event=hazard_image_uploaded service=dispatch-service");
         return String.format("https://%s.s3.%s.amazonaws.com/%s", bucketName, region, fileName);
     }
 
@@ -57,6 +60,8 @@ public class S3Service {
                 try {
                     urls.add(uploadFile(file));
                 } catch (IOException e) {
+                    log.error("event=hazard_image_upload_failed service=dispatch-service errorType={}",
+                            e.getClass().getSimpleName());
                     throw new BusinessException(
                             ErrorCode.INTERNAL_SERVER_ERROR,
                             "Tải ảnh lên S3 thất bại: " + e.getMessage()

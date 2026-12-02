@@ -12,12 +12,15 @@ import iuh.fit.userservice.redis.OtpRedisService;
 import iuh.fit.userservice.repository.UserRepository;
 import iuh.fit.userservice.service.AuthService;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import iuh.fit.common.logging.BusinessLog;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
+@Slf4j
 @AllArgsConstructor
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -50,6 +53,7 @@ public class AuthServiceImpl implements AuthService {
 
         generateAndSendOtp(saveUser.getId(), saveUser.getPhone());
 
+        BusinessLog.afterCommit(log, "event=citizen_registered service=user-service userId={}", saveUser.getId());
         return saveUser;
     }
 
@@ -58,12 +62,14 @@ public class AuthServiceImpl implements AuthService {
     public Boolean verifyOtp(OtpVerificationRequest request) {
         boolean isValidOtp = otpRedisService.verifyOtp("opt:" + request.getId(), request.getOtp());
         if (!isValidOtp) {
+            log.warn("event=registration_otp_rejected service=user-service reason=invalid_otp");
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Invalid OTP");
         }
         User existingUser = userRepository.findById(request.getId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "User not found"));
         existingUser.setValidated(true);
         userRepository.save(existingUser);
+        BusinessLog.afterCommit(log, "event=registration_verified service=user-service userId={}", existingUser.getId());
         return true;
     }
 
@@ -77,15 +83,18 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByPhone(request.getPhoneNumber());
         if (user == null) {
             loginAttemptRedisService.recordFailure(phone);
+            log.warn("event=login_rejected service=user-service reason=invalid_credentials");
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid phone number or password");
         }
         boolean isPasswordMatch = passwordEncoder.matches(request.getPassword(), user.getPassword());
 
         if (!isPasswordMatch) {
             loginAttemptRedisService.recordFailure(phone);
+            log.warn("event=login_rejected service=user-service reason=invalid_credentials");
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid phone number or password");
         }
         loginAttemptRedisService.reset(phone);
+        log.info("event=credentials_verified service=user-service userId={}", user.getId());
 
         return toUserInfo(user);
     }
@@ -112,7 +121,6 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(readOnly = true)
     public UserInfoResponse forgotPasswordRequest(String phone) {
-        System.out.println("Forgot password request for phone: " + phone);
         User user = userRepository.findByPhone(phone);
         if (user == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Phone number not found");
@@ -121,6 +129,7 @@ public class AuthServiceImpl implements AuthService {
         otpRateLimitService.acquireForgotPasswordPermit(user.getPhone());
 
         generateAndSendOtp(user.getId(), user.getPhone());
+        log.info("event=password_reset_otp_requested service=user-service userId={}", user.getId());
 
         return UserInfoResponse.builder()
                 .id(user.getId())
@@ -140,6 +149,7 @@ public class AuthServiceImpl implements AuthService {
         }
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         userRepository.save(user);
+        BusinessLog.afterCommit(log, "event=password_reset service=user-service userId={}", user.getId());
         return true;
     }
 

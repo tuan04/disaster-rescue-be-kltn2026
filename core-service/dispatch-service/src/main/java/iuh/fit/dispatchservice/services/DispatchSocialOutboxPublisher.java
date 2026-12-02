@@ -5,6 +5,7 @@ import iuh.fit.dispatchservice.entity.DispatchSocialOutbox;
 import iuh.fit.dispatchservice.kafka.producer.SocialCreatedEventProducer;
 import iuh.fit.dispatchservice.repositories.DispatchSocialOutboxRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class DispatchSocialOutboxPublisher {
@@ -80,6 +82,8 @@ public class DispatchSocialOutboxPublisher {
                         errorCode
                 );
 
+                log.warn("event=social_outbox_publish_deferred service=dispatch-service eventId={} errorType={}",
+                        event.getEventId(), errorCode);
                 continue;
             }
 

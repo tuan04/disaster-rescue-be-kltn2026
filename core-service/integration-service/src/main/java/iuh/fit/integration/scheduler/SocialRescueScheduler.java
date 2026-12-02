@@ -28,15 +28,15 @@ public class SocialRescueScheduler {
 
             if (approvedCount > 0) {
                 log.info(
-                        "Tu dong phe duyet thanh cong {} feed",
+                        "event=social_auto_approval_completed service=integration-service count={}",
                         approvedCount
                 );
             }
 
         } catch (RuntimeException exception) {
             log.error(
-                    "Luot tu dong phe duyet feed gap loi",
-                    exception
+                    "event=social_auto_approval_failed service=integration-service errorType={}",
+                    exception.getClass().getSimpleName()
             );
         }
     }
@@ -54,15 +54,15 @@ public class SocialRescueScheduler {
             // Chỉ ghi log thông thường khi có cập nhật thành công.
             if (publishedCount > 0) {
                 log.info(
-                        "Da danh dau SENT cho {} su kien outbox",
+                        "event=social_outbox_published service=integration-service count={}",
                         publishedCount
                 );
             }
 
         } catch (RuntimeException exception) {
             log.error(
-                    "Luot gui social outbox gap loi",
-                    exception
+                    "event=social_outbox_publish_failed service=integration-service errorType={}",
+                    exception.getClass().getSimpleName()
             );
         }
     }

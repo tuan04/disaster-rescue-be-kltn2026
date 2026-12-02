@@ -17,7 +17,6 @@ public class OtpRedisService {
         SecureRandom random = new SecureRandom();
         int otpValue = random.nextInt(1000000);
         String otp = String.format("%06d", otpValue);
-        System.out.println("otp: " + otp);
         stringRedisTemplate.opsForValue().set(key, otp, 5, TimeUnit.MINUTES);
 
 

@@ -3,6 +3,7 @@ package iuh.fit.userservice.service.impl;
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -16,6 +17,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class S3Service {
@@ -59,12 +61,15 @@ public class S3Service {
                     RequestBody.fromBytes(image.bytes())
             );
 
+            log.info("event=avatar_uploaded service=user-service userId={}", userId);
             return s3Client.utilities()
                     .getUrl(builder -> builder
                             .bucket(bucketName)
                             .key(key))
                     .toExternalForm();
         } catch (SdkException exception) {
+            log.error("event=avatar_upload_failed service=user-service userId={} errorType={}",
+                    userId, exception.getClass().getSimpleName());
             throw new BusinessException(
                     ErrorCode.BAD_GATEWAY,
                     "Không thể tải ảnh lên, vui lòng thử lại"

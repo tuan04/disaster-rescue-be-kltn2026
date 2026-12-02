@@ -26,7 +26,7 @@ public class RescueEventConsumer {
 
     @KafkaHandler
     public void consumeRescueAcceptedEvent(RescueAcceptedEvent event) {
-        log.info("Broadcasting RescueAcceptedEvent for request {}: team={}", event.requestId(), event.teamName());
+        log.info("event=rescue_acceptance_received service=notification-service rescueRequestId={} teamId={}", event.requestId(), event.teamId());
         rescueAssignmentNotificationService.notifyTeamAccepted(event);
         webSocketNotificationService.broadcast("/topic/rescue-requests/" + event.requestId() + "/status", event);
         // Admin và điều phối chỉ nhận thông báo trực tiếp, không tạo UserNotification.
@@ -42,18 +42,18 @@ public class RescueEventConsumer {
 
     @KafkaHandler
     public void consumeRescueCompletedEvent(RescueCompletedEvent event) {
-        log.info("Broadcasting RescueCompletedEvent for request: {}", event.requestId());
+        log.info("event=rescue_completion_received service=notification-service rescueRequestId={}", event.requestId());
         webSocketNotificationService.broadcast("/topic/rescue-requests/" + event.requestId() + "/status", event);
     }
 
     @KafkaHandler
     public void consumeRescueCanceledEvent(RescueCanceledEvent event) {
-        log.info("Broadcasting RescueCanceledEvent for request: {}", event.requestId());
+        log.info("event=rescue_cancellation_received service=notification-service rescueRequestId={}", event.requestId());
         webSocketNotificationService.broadcast("/topic/rescue-requests/" + event.requestId() + "/status", event);
     }
 
     @KafkaHandler(isDefault = true)
     public void handleOtherEvents(Object object) {
-        log.debug("Ignored unhandled message from topic {}: {}", RescueAcceptedEvent.TOPIC_NAME, object);
+        log.debug("event=kafka_message_ignored service=notification-service topic={} reason=unsupported_type", RescueAcceptedEvent.TOPIC_NAME);
     }
 }

@@ -24,8 +24,8 @@ public class TeamEventProducer {
     public static final String TEAM_EVENTS_TOPIC = "team-events";
 
     public void publishTeamMemberEvent(TeamMemberEvent event) {
-        log.info("Publishing TeamMemberEvent to topic {}: type={}, team={}, targetUser={}",
-                TEAM_EVENTS_TOPIC, event.eventType(), event.teamName(), event.targetUserId());
+        log.info("event=team_event_publish_requested service=resource-management-service topic={} type={} teamId={} userId={}",
+                TEAM_EVENTS_TOPIC, event.eventType(), event.teamId(), event.targetUserId());
         kafkaTemplate.send(
                 TEAM_EVENTS_TOPIC,
                 event.targetUserId().toString(),
@@ -86,7 +86,7 @@ public class TeamEventProducer {
                 LocalDateTime.now()
         );
         Runnable publishAction = () -> {
-            log.info("Publishing UserTeamMembershipSyncEvent to topic {}: userId={}, teamId={}, role={}",
+            log.info("event=team_sync_publish_requested service=resource-management-service topic={} userId={} teamId={} role={}",
                     UserTeamMembershipSyncEvent.TOPIC_NAME, userId, teamId, roleInTeam);
             kafkaTemplate.send(
                     UserTeamMembershipSyncEvent.TOPIC_NAME,

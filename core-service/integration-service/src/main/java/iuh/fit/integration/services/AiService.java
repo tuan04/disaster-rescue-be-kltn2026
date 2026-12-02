@@ -1,5 +1,7 @@
 package iuh.fit.integration.services;
 
+import lombok.extern.slf4j.Slf4j;
+
 
 import iuh.fit.integration.dtos.response.AiEvaluationResponse;
 import iuh.fit.integration.dtos.response.WeatherContextResponse;
@@ -9,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AiService {
     private final ChatClient chatClient;
 
@@ -24,9 +27,11 @@ public class AiService {
                 w.getGustKph(), w.getPrecipMm(), w.getPressureMb()
         );
 
-        return chatClient.prompt()
+        AiEvaluationResponse result = chatClient.prompt()
                 .user(promptText)
                 .call()
                 .entity(AiEvaluationResponse.class);
+        log.info("event=emergency_ai_evaluation_returned service=integration-service resultPresent={}", result != null);
+        return result;
     }
 }

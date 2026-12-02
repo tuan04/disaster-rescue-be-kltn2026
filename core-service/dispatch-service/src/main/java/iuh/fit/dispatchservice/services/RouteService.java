@@ -74,8 +74,8 @@ public class RouteService {
                     .retrieve()
                     .body(RouteResponse.class);
         } catch (Exception e) {
-            log.error("Error calling Goong Directions API for vehicle: {}, origin: {}, destination: {}. Message: {}",
-                    finalVehicle, origin, destination, e.getMessage(), e);
+            log.error("event=route_lookup_failed service=dispatch-service rescueRequestId={} errorType={}",
+                    requestId, e.getClass().getSimpleName());
             throw new BusinessException(ErrorCode.BAD_GATEWAY,  "Không thể tìm tuyến đường từ dịch vụ bản đồ.");
         }
 
@@ -93,6 +93,7 @@ public class RouteService {
                         .build())
                 .toList();
 
+        log.info("event=route_lookup_completed service=dispatch-service rescueRequestId={} routeCount={}", requestId, evaluation.routes().size());
         return RouteResponse.builder()
                 .routes(evaluation.routes())
                 .hazards(hazardDtos)

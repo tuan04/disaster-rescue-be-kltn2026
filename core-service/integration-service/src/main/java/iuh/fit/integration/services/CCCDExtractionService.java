@@ -1,5 +1,7 @@
 package iuh.fit.integration.services;
 
+import lombok.extern.slf4j.Slf4j;
+
 
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
@@ -17,6 +19,7 @@ import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CCCDExtractionService {
     private static final int MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -67,6 +70,7 @@ public class CCCDExtractionService {
                     .call()
                     .entity(CCCDExtractionResponse.class);
         } catch (Exception e) {
+            log.error("event=identity_extraction_failed service=integration-service errorType={}", e.getClass().getSimpleName());
             throw new BusinessException(
                     ErrorCode.BAD_GATEWAY,
                     "Không thể xử lý ảnh bằng AI, vui lòng thử lại"
@@ -121,6 +125,7 @@ public class CCCDExtractionService {
             );
         }
 
+        log.info("event=identity_extraction_completed service=integration-service");
         return new CCCDExtractionResponse(
                 true,
                 number,

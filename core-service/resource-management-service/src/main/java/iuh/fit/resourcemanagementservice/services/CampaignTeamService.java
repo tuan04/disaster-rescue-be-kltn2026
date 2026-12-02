@@ -1,5 +1,7 @@
 package iuh.fit.resourcemanagementservice.services;
 
+import iuh.fit.common.logging.BusinessLog;
+
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.common.kafka.dto.TeamLocationUpdatedEvent;
@@ -123,7 +125,8 @@ public class CampaignTeamService {
                 CampaignTeam savedTeam = campaignTeamRepository.save(team);
                 campaignMemberService.createLeaderMember(savedTeam, leaderInfo);
                 
-                return campaignTeamMapper.toResponse(savedTeam);
+                BusinessLog.afterCommit(log, "event=team_created service=resource-management-service teamId={} campaignId={} userId={}", savedTeam.getId(), campaignId, creatorId);
+        return campaignTeamMapper.toResponse(savedTeam);
             });
         } catch (DataIntegrityViolationException ex) {
             throw new BusinessException(ErrorCode.CONFLICT, "Người dùng hiện đang hoạt động trong một đội cứu hộ khác");
@@ -158,6 +161,7 @@ public class CampaignTeamService {
                 "LEADER"
         );
 
+        BusinessLog.afterCommit(log, "event=team_approved service=resource-management-service teamId={} userId={}", teamId, reviewerId);
         return campaignTeamMapper.toResponse(team);
     }
 
@@ -182,6 +186,7 @@ public class CampaignTeamService {
                 String.format("Yêu cầu thành lập đội \"%s\" đã bị từ chối. Lý do: %s", team.getTeamName(), reason)
         );
 
+        BusinessLog.afterCommit(log, "event=team_rejected service=resource-management-service teamId={} userId={}", teamId, reviewerId);
         return campaignTeamMapper.toResponse(team);
     }
 
@@ -228,6 +233,7 @@ public class CampaignTeamService {
             teamEventProducer.publishUserTeamSyncEvent(uid, null, null, "RESCUER");
         }
 
+        BusinessLog.afterCommit(log, "event=team_disbanded service=resource-management-service teamId={} userId={}", teamId, leaderId);
         return campaignTeamMapper.toResponse(updatedTeam);
     }
     
@@ -308,6 +314,7 @@ public class CampaignTeamService {
             existingTeam.setTeamName(request.teamName().trim());
         }
         CampaignTeam updatedTeam = campaignTeamRepository.save(existingTeam);
+        BusinessLog.afterCommit(log, "event=team_updated service=resource-management-service teamId={}", id);
         return campaignTeamMapper.toResponse(updatedTeam);
     }
 
@@ -358,6 +365,7 @@ public class CampaignTeamService {
                 "LEADER"
         );
 
+        BusinessLog.afterCommit(log, "event=team_leadership_transferred service=resource-management-service teamId={} userId={} newLeaderId={}", teamId, currentLeaderId, newLeaderId);
         return campaignTeamMapper.toResponse(savedTeam);
     }
 
@@ -380,6 +388,7 @@ public class CampaignTeamService {
         if (team.getStatus() != requestedStatus) {
             team.setStatus(requestedStatus);
         }
+        BusinessLog.afterCommit(log, "event=team_status_updated service=resource-management-service teamId={} userId={} status={}", id, leaderId, requestedStatus);
         return campaignTeamMapper.toResponse(team);
     }
 

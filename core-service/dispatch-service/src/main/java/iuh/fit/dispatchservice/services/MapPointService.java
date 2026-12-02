@@ -1,5 +1,9 @@
 package iuh.fit.dispatchservice.services;
 
+import iuh.fit.common.logging.BusinessLog;
+
+import lombok.extern.slf4j.Slf4j;
+
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.common.kafka.dto.MapPointCreatedEvent;
@@ -47,6 +51,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class MapPointService {
     private final MapPointRepository mapPointRepository;
     private final MapPointSearchRepository mapPointSearchRepository;
@@ -155,6 +160,7 @@ public class MapPointService {
                 .isActive(true)
                 .build();
         Warehouse savedWarehouse = warehouseRepository.saveAndFlush(warehouse);
+        BusinessLog.afterCommit(log, "event=warehouse_created service=dispatch-service mapPointEntityId={}", savedWarehouse.getId());
 
 
         publishMapPointCreated(
@@ -190,6 +196,7 @@ public class MapPointService {
         }
 
         Warehouse savedWarehouse = warehouseRepository.saveAndFlush(warehouse);
+        BusinessLog.afterCommit(log, "event=warehouse_updated service=dispatch-service mapPointEntityId={}", savedWarehouse.getId());
         return mapPointMapper.toResDTO(savedWarehouse);
     }
 
@@ -225,6 +232,7 @@ public class MapPointService {
                 .isActive(true)
                 .build();
         SafePoint savedSafePoint = safePointRepository.saveAndFlush(safePoint);
+        BusinessLog.afterCommit(log, "event=safe_point_created service=dispatch-service mapPointEntityId={}", savedSafePoint.getId());
 
 
         publishMapPointCreated(
@@ -263,6 +271,7 @@ public class MapPointService {
         }
 
         SafePoint savedSafePoint = safePointRepository.save(safePoint);
+        BusinessLog.afterCommit(log, "event=safe_point_updated service=dispatch-service mapPointEntityId={}", savedSafePoint.getId());
         return mapPointMapper.toResDTO(savedSafePoint);
     }
 
@@ -319,6 +328,7 @@ public class MapPointService {
                 .status(HazardStatus.ACTIVE)
                 .build();
         HazardReport savedHazardReport = hazardReportRepository.saveAndFlush(hazardReport);
+        BusinessLog.afterCommit(log, "event=hazard_report_created service=dispatch-service mapPointEntityId={}", savedHazardReport.getId());
 
 
         publishMapPointCreated(
@@ -382,6 +392,7 @@ public class MapPointService {
         hazardReport.setImageUrls(finalImageUrls);
 
         HazardReport savedHazardReport = hazardReportRepository.save(hazardReport);
+        BusinessLog.afterCommit(log, "event=hazard_report_updated service=dispatch-service mapPointEntityId={}", savedHazardReport.getId());
         return mapPointMapper.toResDTO(savedHazardReport);
     }
 

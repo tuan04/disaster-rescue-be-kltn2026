@@ -1,5 +1,9 @@
 package iuh.fit.dispatchservice.services;
 
+import iuh.fit.common.logging.BusinessLog;
+
+import lombok.extern.slf4j.Slf4j;
+
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.common.kafka.dto.SOSResponse;
@@ -33,6 +37,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SocialRescueDispatchService {
     private final SocialRescueReceiptRepository receiptRepository;
     private final MapPointRepository mapPointRepository;
@@ -193,6 +198,7 @@ public class SocialRescueDispatchService {
         );
 
 
+        BusinessLog.afterCommit(log, "event=social_sos_created service=dispatch-service rescueRequestId={}", savedRequest.getId());
         return true;
     }
 

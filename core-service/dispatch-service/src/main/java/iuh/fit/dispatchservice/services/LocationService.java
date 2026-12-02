@@ -1,5 +1,7 @@
 package iuh.fit.dispatchservice.services;
 
+import iuh.fit.common.logging.BusinessLog;
+
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.common.grpc.UserInfoGrpcResponse;
@@ -61,6 +63,7 @@ public class LocationService {
                 .build();
 
         Location savedLocation = locationRepository.save(location);
+        BusinessLog.afterCommit(log, "event=location_created service=dispatch-service locationId={}", savedLocation.getId());
         return mapToLocationPageResponse(savedLocation);
     }
 
@@ -91,6 +94,7 @@ public class LocationService {
         }
 
         Location updatedLocation = locationRepository.save(location);
+        BusinessLog.afterCommit(log, "event=location_updated service=dispatch-service locationId={}", updatedLocation.getId());
         return mapToLocationPageResponse(updatedLocation);
     }
 

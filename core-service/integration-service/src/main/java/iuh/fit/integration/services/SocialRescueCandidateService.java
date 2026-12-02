@@ -1,5 +1,7 @@
 package iuh.fit.integration.services;
 
+import lombok.extern.slf4j.Slf4j;
+
 
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
@@ -21,6 +23,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SocialRescueCandidateService {
 
     private final SocialRawFeedRepository repository;
@@ -75,6 +78,7 @@ public class SocialRescueCandidateService {
             }
 
         }
+        log.info("event=social_candidates_processed service=integration-service count={}", candidates.size());
     }
 
 

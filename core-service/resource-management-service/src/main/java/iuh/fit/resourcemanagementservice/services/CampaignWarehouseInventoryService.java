@@ -1,5 +1,9 @@
 package iuh.fit.resourcemanagementservice.services;
 
+import iuh.fit.common.logging.BusinessLog;
+
+import lombok.extern.slf4j.Slf4j;
+
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.resourcemanagementservice.dtos.request.AllocateInventoryRequest;
@@ -19,6 +23,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CampaignWarehouseInventoryService {
 
     private final CampaignWarehouseInventoryRepository inventoryRepository;
@@ -64,6 +69,7 @@ public class CampaignWarehouseInventoryService {
             savedList.add(inventoryRepository.save(inventoryToSave));
         }
 
+        BusinessLog.afterCommit(log, "event=warehouse_inventory_imported service=resource-management-service warehouseId={} count={}", request.warehouseId(), savedList.size());
         return savedList.stream()
                 .map(CampaignWarehouseInventoryResponse::fromEntity)
                 .toList();
@@ -92,6 +98,7 @@ public class CampaignWarehouseInventoryService {
             updatedList.add(inventoryRepository.save(existing));
         }
 
+        BusinessLog.afterCommit(log, "event=warehouse_inventory_updated service=resource-management-service count={}", updatedList.size());
         return updatedList.stream()
                 .map(CampaignWarehouseInventoryResponse::fromEntity)
                 .toList();
@@ -110,6 +117,7 @@ public class CampaignWarehouseInventoryService {
 
         existing.setIsDeleted(true);
         inventoryRepository.save(existing);
+        BusinessLog.afterCommit(log, "event=warehouse_inventory_deleted service=resource-management-service inventoryId={}", id);
     }
 
     /**

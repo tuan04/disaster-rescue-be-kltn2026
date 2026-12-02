@@ -10,12 +10,14 @@ import iuh.fit.common.grpc.CCCDImageGrpcRequest;
 import iuh.fit.common.grpc.CCCDImageGrpcResponse;
 import iuh.fit.common.grpc.integration_serviceGrpc;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class IntegrationGrpcClient {
@@ -45,14 +47,19 @@ public class IntegrationGrpcClient {
                             .setFileName(fileName == null ? "" : fileName)
                             .build();
 
+            log.info("event=identity_extraction_requested service=user-service");
             return stub.withDeadlineAfter(60, TimeUnit.SECONDS)
                     .getCCCDInfoFromImage(request);
         } catch (IOException exception) {
+            log.warn("event=identity_extraction_failed service=user-service errorType={}",
+                    exception.getClass().getSimpleName());
             throw new BusinessException(
                     ErrorCode.INVALID_INPUT,
                     "Không đọc được file ảnh"
             );
         } catch (StatusRuntimeException exception) {
+            log.warn("event=identity_extraction_failed service=user-service grpcStatus={}",
+                    exception.getStatus().getCode());
             if (exception.getStatus().getCode()
                     == Status.Code.INVALID_ARGUMENT) {
                 throw new BusinessException(

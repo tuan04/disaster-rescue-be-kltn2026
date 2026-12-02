@@ -44,7 +44,8 @@ public class UserGrpcClient {
                             (existing, replacement) -> existing
                     ));
         } catch (Exception e) {
-            log.error("Failed to query user-service via gRPC: {}", e.getMessage(), e);
+            log.error("event=user_grpc_lookup_failed service=resource-management-service userCount={} errorType={}",
+                    idStrings.size(), e.getClass().getSimpleName());
             return Collections.emptyMap();
         }
     }

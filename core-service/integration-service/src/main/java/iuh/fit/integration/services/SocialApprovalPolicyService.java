@@ -1,5 +1,7 @@
 
 package iuh.fit.integration.services;
+
+import lombok.extern.slf4j.Slf4j;
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.integration.entity.SocialApprovalPolicy;
@@ -15,6 +17,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SocialApprovalPolicyService {
 
     private static final double DEFAULT_MIN_CONFIDENCE = 0.90;
@@ -99,7 +102,9 @@ public class SocialApprovalPolicyService {
         validatePolicy(updated, ErrorCode.INVALID_INPUT);
 
         try {
-            return repository.save(updated);
+            SocialApprovalPolicy saved = repository.save(updated);
+            log.info("event=social_approval_policy_updated service=integration-service enabled={} minConfidence={}", enabled, minConfidence);
+            return saved;
         } catch (OptimisticLockingFailureException exception) {
             // Có thao tác khác cập nhật hoặc xóa document sau lúc ta đọc.
             // Không tự ghi đè; báo xung đột để caller đọc lại cấu hình.

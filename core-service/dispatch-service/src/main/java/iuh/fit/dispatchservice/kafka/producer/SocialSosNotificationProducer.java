@@ -24,14 +24,17 @@ public class SocialSosNotificationProducer {
                     event.id().toString(),
                     event
             );
+            log.info("event=social_sos_notification_publish_requested service=dispatch-service topic={} rescueRequestId={}",
+                    SocialEvents.NOTIFICATION_TOPIC, event.id());
 
         } catch (RuntimeException exception) {
 
             // Xử lý lỗi xảy ra ngay khi gọi send().
             // Lỗi thông báo không làm lỗi luồng tạo yêu cầu cứu hộ.
             log.error(
-                    "Loi khi gui su kien thong bao",
-                    exception
+                    "event=social_sos_notification_publish_failed service=dispatch-service rescueRequestId={} errorType={}",
+                    event.id(),
+                    exception.getClass().getSimpleName()
             );
         }
     }

@@ -1,5 +1,7 @@
 package iuh.fit.dispatchservice.services;
 
+import iuh.fit.common.logging.BusinessLog;
+
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.common.grpc.TeamInfoResponse;
@@ -117,6 +119,7 @@ public class AssignmentService {
                     assignment.getId(), requestId, assignment.getCampaignTeamId(),
                     assignment.getAssignedTeamName(), Instant.now()));
         }
+        BusinessLog.afterCommit(log, "event=rescue_teams_assigned service=dispatch-service rescueRequestId={} count={}", requestId, savedAssignments.size());
         return savedAssignments;
     }
 
@@ -124,6 +127,7 @@ public class AssignmentService {
     public Assignment acceptRescueByLeader(UUID requestId, UUID leaderId, String notes) {
         Assignment assignment = createAssignment(requestId, leaderId, notes, AssignmentStatus.ACCEPTED);
         onAssignmentAccepted(assignment);
+        BusinessLog.afterCommit(log, "event=rescue_assignment_accepted service=dispatch-service assignmentId={} rescueRequestId={} userId={}", assignment.getId(), requestId, leaderId);
         return assignment;
     }
 
@@ -166,6 +170,7 @@ public class AssignmentService {
 
         Assignment saved = assignmentRepository.save(assignment);
         onAssignmentAccepted(saved);
+        BusinessLog.afterCommit(log, "event=rescue_assignment_accepted service=dispatch-service assignmentId={} rescueRequestId={} teamId={}", saved.getId(), requestId, teamId);
         return saved;
     }
 
@@ -213,6 +218,8 @@ public class AssignmentService {
         applicationEventPublisher.publishEvent(new RescueRejectedEvent(
                 assignment.getId(), requestId, assignment.getCampaignTeamId(),
                 assignment.getAssignedTeamName(), reason == null ? null : reason.trim(), Instant.now()));
+        BusinessLog.afterCommit(log, "event=rescue_assignment_rejected service=dispatch-service assignmentId={} rescueRequestId={} teamId={}",
+                assignment.getId(), assignment.getRescueRequest().getId(), assignment.getCampaignTeamId());
     }
 
     public List<MapPointDetailResponse> getPendingAssignmentsByTeamId(UUID teamId) {
@@ -254,7 +261,7 @@ public class AssignmentService {
         try {
             isLeader = resourceTeamGrpcClient.isLeaderOfTeam(leaderId, assignment.getCampaignTeamId());
         } catch (Exception e) {
-            log.error("Lỗi xác thực quyền đội trưởng của leaderId {}: {}", leaderId, e.getMessage());
+            log.error("event=leader_verification_failed service=dispatch-service userId={} errorType={}", leaderId, e.getClass().getSimpleName());
             throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, "Không thể xác thực thông tin đội cứu hộ");
         }
 
@@ -297,6 +304,8 @@ public class AssignmentService {
                 assignment.getCampaignTeamId(),
                 assignment.getId()
         );
+        BusinessLog.afterCommit(log, "event=rescue_assignment_completed service=dispatch-service assignmentId={} rescueRequestId={} teamId={}",
+                assignment.getId(), assignment.getRescueRequest().getId(), assignment.getCampaignTeamId());
     }
 
     @Transactional
@@ -331,6 +340,8 @@ public class AssignmentService {
                 assignment.getCampaignTeamId(),
                 assignment.getId()
         );
+        BusinessLog.afterCommit(log, "event=rescue_assignment_canceled service=dispatch-service assignmentId={} rescueRequestId={} teamId={}",
+                assignment.getId(), assignment.getRescueRequest().getId(), assignment.getCampaignTeamId());
     }
 
     public AssignmentResponse getActiveMissionByTeam(UUID teamId) {

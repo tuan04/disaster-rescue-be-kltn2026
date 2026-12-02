@@ -1,5 +1,7 @@
 package iuh.fit.integration.kafka.producer;
 
+import lombok.extern.slf4j.Slf4j;
+
 import iuh.fit.common.kafka.dto.AIEvaluationNotificationResponse;
 import iuh.fit.common.kafka.dto.SOSResponse;
 import iuh.fit.common.response.ApiResponse;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class RescueEvaluateAIProducer {
     private final KafkaTemplate<String, Object> kafkaTemplate;
 
@@ -26,7 +29,7 @@ public class RescueEvaluateAIProducer {
     public void publishAIEvaluationNotification(SOSResponse sosResponse) {
         String address = geocodingService.getAddress(sosResponse.latitude(), sosResponse.longitude());
 
-        System.out.println(address);
+        log.debug("event=sos_address_lookup_completed service=integration-service rescueRequestId={}", sosResponse.id());
 
         WeatherContextResponse weatherContext = weatherService.getWeather(sosResponse.latitude(), sosResponse.longitude());
         AiEvaluationResponse aiEvaluation = aiService.evaluateEmergency(sosResponse.content(), weatherContext);

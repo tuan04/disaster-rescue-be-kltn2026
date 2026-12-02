@@ -1,5 +1,7 @@
 package iuh.fit.resourcemanagementservice.services;
 
+import iuh.fit.common.logging.BusinessLog;
+
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.common.kafka.dto.TeamMemberEventType;
@@ -109,12 +111,15 @@ public class InventoryAllocationService {
                         "Ban chỉ huy",
                         message
                 );
-                log.info("Sent INVENTORY_ALLOCATED event to leader {} of team {}", team.getLeaderId(), team.getId());
+                log.info("event=inventory_allocated_event_published service=resource-management-service teamId={} userId={}",
+                        team.getId(), team.getLeaderId());
             } catch (Exception ex) {
-                log.error("Failed to publish INVENTORY_ALLOCATED event for team {}: {}", team.getId(), ex.getMessage(), ex);
+                log.error("event=inventory_allocated_event_failed service=resource-management-service teamId={} errorType={}",
+                        team.getId(), ex.getClass().getSimpleName());
             }
         }
 
+        BusinessLog.afterCommit(log, "event=inventory_allocated service=resource-management-service teamId={} warehouseId={} count={}", team.getId(), request.warehouseId(), results.size());
         return results;
     }
 }

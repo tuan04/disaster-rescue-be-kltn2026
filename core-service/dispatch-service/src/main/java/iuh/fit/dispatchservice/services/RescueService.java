@@ -1,5 +1,9 @@
 package iuh.fit.dispatchservice.services;
 
+import iuh.fit.common.logging.BusinessLog;
+
+import lombok.extern.slf4j.Slf4j;
+
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.common.kafka.dto.AIEvaluationNotificationResponse;
@@ -43,6 +47,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class RescueService {
     private static final int MAX_STATUS_BATCH_SIZE = 50;
 
@@ -172,6 +177,7 @@ public class RescueService {
                 .build();
 
         sosEventProducer.publishSOSEvent(req);
+        BusinessLog.afterCommit(log, "event=sos_created service=dispatch-service rescueRequestId={} userId={}", savedRescueRequest.getId(), reporterId);
         return req;
     }
 
@@ -215,6 +221,7 @@ public class RescueService {
                 .build();
 
         sosEventProducer.publishSOSEvent(response);
+        BusinessLog.afterCommit(log, "event=sos_updated service=dispatch-service rescueRequestId={} status={}", updatedRescueRequest.getId(), updatedRescueRequest.getStatus());
         return response;
     }
 
@@ -228,6 +235,7 @@ public class RescueService {
         existingRequest.getMapPoint().setAddress(event.address());
 
         rescueRequestRepository.save(existingRequest);
+        BusinessLog.afterCommit(log, "event=sos_ai_evaluation_applied service=dispatch-service rescueRequestId={}", existingRequest.getId());
         return true;
     }
 }

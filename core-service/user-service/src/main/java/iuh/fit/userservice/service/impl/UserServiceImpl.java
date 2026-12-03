@@ -24,6 +24,8 @@ import iuh.fit.userservice.repository.UserRepository;
 import iuh.fit.userservice.service.UserService;
 import iuh.fit.userservice.specification.UserSpecification;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import iuh.fit.common.logging.BusinessLog;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -40,6 +42,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @AllArgsConstructor
 @Service
 public class UserServiceImpl implements UserService {
@@ -65,7 +68,7 @@ public class UserServiceImpl implements UserService {
         CCCDImageGrpcResponse request = integrationGrpcClient.extractCccd(file);
 
 
-        System.out.println("CCCD Image Grpc Response: " + request);
+        log.debug("event=identity_extraction_completed service=user-service userId={}", userId);
 
 
         if (user.getRole() == RoleEnum.EMPLOYEE
@@ -95,6 +98,7 @@ public class UserServiceImpl implements UserService {
             volunteerProfile.setVerifiedStatus(VerifiedStatusEnum.PENDING);
         }
         userRepository.save(user);
+        BusinessLog.afterCommit(log, "event=rescuer_upgrade_requested service=user-service userId={}", user.getId());
         return true;
     }
 
@@ -109,6 +113,7 @@ public class UserServiceImpl implements UserService {
         user.getVolunteerProfile().setCurrentRoleInTeam(RoleInTeamEnum.RESCUER);
         user.getVolunteerProfile().setVerifiedStatus(VerifiedStatusEnum.VERIFIED);
         userRepository.save(user);
+        BusinessLog.afterCommit(log, "event=rescuer_upgrade_approved service=user-service userId={}", user.getId());
         return true;
     }
 
@@ -169,7 +174,10 @@ public class UserServiceImpl implements UserService {
         User user = new User();
         applyAdminRequest(user, request);
 
-        return saveAdminUser(user, avatar);
+        AdminUserResponse response = saveAdminUser(user, avatar);
+        BusinessLog.afterCommit(log, "event=admin_user_created service=user-service userId={} role={} deleted={}",
+                user.getId(), user.getEffectiveRole(), user.isDeleted());
+        return response;
     }
 
     @Override
@@ -195,7 +203,10 @@ public class UserServiceImpl implements UserService {
 
         applyAdminRequest(user, request);
 
-        return saveAdminUser(user, avatar);
+        AdminUserResponse response = saveAdminUser(user, avatar);
+        BusinessLog.afterCommit(log, "event=admin_user_updated service=user-service userId={} role={} deleted={}",
+                user.getId(), user.getEffectiveRole(), user.isDeleted());
+        return response;
     }
 
 
@@ -269,6 +280,7 @@ public class UserServiceImpl implements UserService {
 
             return AdminUserResponse.fromEntity(savedUser);
         } catch (DataIntegrityViolationException exception) {
+            log.warn("event=admin_user_save_rejected service=user-service reason=data_conflict");
             throw new BusinessException(
                     ErrorCode.CONFLICT,
                     "User data conflicts with existing data"
@@ -323,6 +335,7 @@ public class UserServiceImpl implements UserService {
         }
 
         User savedUser = userRepository.save(user);
+        BusinessLog.afterCommit(log, "event=user_profile_updated service=user-service userId={}", savedUser.getId());
 
         return UserProfileResponse.fromEntity(savedUser);
     }
@@ -379,6 +392,7 @@ public class UserServiceImpl implements UserService {
         );
 
         userRepository.save(user);
+        BusinessLog.afterCommit(log, "event=password_changed service=user-service userId={}", user.getId());
     }
 
     @Transactional(readOnly = true)

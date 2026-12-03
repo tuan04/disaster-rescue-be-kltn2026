@@ -1,5 +1,9 @@
 package iuh.fit.resourcemanagementservice.services;
 
+import iuh.fit.common.logging.BusinessLog;
+
+import lombok.extern.slf4j.Slf4j;
+
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.resourcemanagementservice.dtos.request.CreateCampaignRequest;
@@ -23,6 +27,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CampaignService {
 
     private final CampaignRepository campaignRepository;
@@ -43,6 +48,7 @@ public class CampaignService {
 
         Campaign savedCampaign = campaignRepository.save(campaign);
 
+        BusinessLog.afterCommit(log, "event=campaign_created service=resource-management-service campaignId={}", savedCampaign.getId());
         return CampaignResponse.fromEntity(savedCampaign);
     }
 
@@ -108,6 +114,7 @@ public class CampaignService {
 
         Campaign updatedCampaign = campaignRepository.save(existingCampaign);
 
+        BusinessLog.afterCommit(log, "event=campaign_updated service=resource-management-service campaignId={} status={}", updatedCampaign.getId(), updatedCampaign.getStatus());
         return CampaignResponse.fromEntity(updatedCampaign);
     }
 

@@ -56,8 +56,8 @@ public class AllUserRecipientService {
 
         } catch (DataAccessException | IllegalArgumentException exception) {
             log.warn(
-                    "Không đọc được cache người nhận, chuyển sang gRPC",
-                    exception
+                    "event=recipient_cache_read_failed service=notification-service errorType={}",
+                    exception.getClass().getSimpleName()
             );
 
             return null;
@@ -84,15 +84,16 @@ public class AllUserRecipientService {
 
         } catch (DataAccessException exception) {
             log.warn(
-                    "Không ghi được cache người nhận",
-                    exception
+                    "event=recipient_cache_write_failed service=notification-service errorType={}",
+                    exception.getClass().getSimpleName()
             );
 
         } finally {
             try {
                 redisTemplate.delete(temporaryKey);
             } catch (DataAccessException exception) {
-                log.debug("Không xóa được key tạm {}", temporaryKey, exception);
+                log.debug("event=recipient_cache_cleanup_failed service=notification-service errorType={}",
+                        exception.getClass().getSimpleName());
             }
         }
     }

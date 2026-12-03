@@ -1,3 +1,4 @@
+const log = require('../utils/logger');
 const { chromium } = require('playwright');
 const {
     AUTH_STATE_PATH,
@@ -19,9 +20,7 @@ async function collectGroup(context, groupId) {
 
     const collectedPosts = new Map();
 
-    console.log('\n======================================');
-    console.log(`[${groupId}] Bắt đầu crawl`);
-    console.log('======================================');
+    log.info('group_collection_started', { groupId });
 
     try {
 
@@ -59,9 +58,7 @@ async function collectGroup(context, groupId) {
             const count =
                 await postMessages.count();
 
-            console.log(
-                `[${groupId}] DOM hiện có ${count} bài`
-            );
+            log.debug('group_posts_visible', { groupId, count });
 
 
             for (let i = 0; i < count; i++) {
@@ -177,9 +174,7 @@ async function collectGroup(context, groupId) {
                         isGeneratedPostId =
                             true;
 
-                        console.log(
-                            `[${groupId}] Không có postId thật → ${postId}`
-                        );
+                        log.debug('post_id_generated', { groupId, postId });
                     }
 
 
@@ -248,16 +243,11 @@ async function collectGroup(context, groupId) {
                     );
 
 
-                    console.log(
-                        `[${groupId}] ${collectedPosts.size}/${MAX_POSTS_PER_GROUP}`
-                    );
+                    log.debug('post_collected', { groupId, count: collectedPosts.size });
 
                 } catch (error) {
 
-                    console.log(
-                        `[${groupId}] lỗi post ${i + 1}:`,
-                        error.message
-                    );
+                    log.warn('post_collection_failed', { groupId, index: i + 1, errorType: error.name || 'Error' });
                 }
             }
         }
@@ -273,9 +263,7 @@ async function collectGroup(context, groupId) {
             scroll++
         ) {
 
-            console.log(
-                `[${groupId}] Scroll ${scroll + 1}/${MAX_SCROLLS}`
-            );
+            log.debug('group_scroll_started', { groupId, scroll: scroll + 1 });
 
 
             await collectVisiblePosts();
@@ -286,9 +274,7 @@ async function collectGroup(context, groupId) {
                 MAX_POSTS_PER_GROUP
             ) {
 
-                console.log(
-                    `[${groupId}] Đã đủ ${MAX_POSTS_PER_GROUP} bài`
-                );
+                log.debug('group_collection_limit_reached', { groupId, limit: MAX_POSTS_PER_GROUP });
 
                 break;
             }
@@ -329,10 +315,7 @@ async function collectGroup(context, groupId) {
 
     } catch (error) {
 
-        console.error(
-            `[${groupId}] ERROR:`,
-            error.message
-        );
+        log.error('group_collection_failed', { groupId, errorType: error.name || 'Error' });
 
         // Chuyển lỗi lên API để trả HTTP 500, tránh bị hiểu là group không có bài.
         throw error;
@@ -352,9 +335,7 @@ async function collectGroup(context, groupId) {
         );
 
 
-    console.log(
-        `[${groupId}] HOÀN THÀNH: ${posts.length} bài`
-    );
+    log.info('group_collection_completed', { groupId, count: posts.length });
 
 
     return posts;
@@ -365,7 +346,7 @@ async function collectPosts() {
     let browser;
     try {
         const groupIds = loadGroups();
-        console.log(`\nBắt đầu crawl ${groupIds.length} groups`);
+        log.info('collection_started', { groupCount: groupIds.length });
 
         browser = await chromium.launch({
             headless: process.env.COLLECTOR_HEADLESS === 'true',
@@ -375,7 +356,7 @@ async function collectPosts() {
 
         for (let i = 0; i < groupIds.length; i += CONCURRENCY) {
             const batch = groupIds.slice(i, i + CONCURRENCY);
-            console.log(`\nBatch: ${batch.join(', ')}`);
+            log.debug('collection_batch_started', { count: batch.length });
             const results = await Promise.all(
                 batch.map(groupId => collectGroup(context, groupId))
             );
@@ -384,12 +365,12 @@ async function collectPosts() {
             }
         }
 
-        console.log(`TỔNG CỘNG: ${allPosts.length} POSTS`);
+        log.info('collection_completed', { count: allPosts.length });
         return allPosts;
     } finally {
         if (browser) {
             await browser.close().catch(error => {
-                console.error('Không đóng được browser:', error.message);
+                log.warn('browser_cleanup_failed', { errorType: error.name || 'Error' });
             });
         }
     }

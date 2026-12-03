@@ -1,5 +1,7 @@
 package iuh.fit.notificationservice.socket.impl;
 
+import lombok.extern.slf4j.Slf4j;
+
 import iuh.fit.notificationservice.dtos.NotificationSocketMessage;
 import iuh.fit.notificationservice.socket.WebSocketNotificationService;
 import lombok.RequiredArgsConstructor;
@@ -11,13 +13,13 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class WebSocketNotificationServiceImpl implements WebSocketNotificationService {
 
     private final SimpMessagingTemplate messagingTemplate;
 
     @Override
     public void sendToUser(UUID userId, NotificationSocketMessage message) {
-        System.out.println("Sending notification to userId: " + userId + ", message: " + message);
         if (userId == null || message == null) {
             return;
         }
@@ -38,6 +40,7 @@ public class WebSocketNotificationServiceImpl implements WebSocketNotificationSe
                 message
         );
 
+        log.info("event=websocket_notification_dispatched service=notification-service userId={} notificationId={}", userId, message.id());
     }
 
     @Override
@@ -56,5 +59,6 @@ public class WebSocketNotificationServiceImpl implements WebSocketNotificationSe
             return;
         }
         messagingTemplate.convertAndSend(destination, payload);
+        log.debug("event=websocket_broadcast_dispatched service=notification-service destination={}", destination);
     }
 }

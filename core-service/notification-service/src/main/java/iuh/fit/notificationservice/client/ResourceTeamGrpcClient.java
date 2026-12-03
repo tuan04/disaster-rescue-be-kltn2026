@@ -71,8 +71,8 @@ public class ResourceTeamGrpcClient {
                     .getNotificationRecipientsByTeamIds(request);
 
         } catch (StatusRuntimeException exception) {
-            log.error("Cannot resolve notification recipients: teamIds={}, grpcStatus={}",
-                    requestedTeamIds, exception.getStatus().getCode());
+            log.error("event=team_recipients_lookup_failed service=notification-service teamCount={} grpcStatus={}",
+                    requestedTeamIds.size(), exception.getStatus().getCode());
             throw new BusinessException(
                     ErrorCode.BAD_GATEWAY,
                     "Không lấy được người nhận từ resource-service"

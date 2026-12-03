@@ -1,5 +1,7 @@
 package iuh.fit.integration.services;
 
+import lombok.extern.slf4j.Slf4j;
+
 
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SocialDispatchResultService {
     private final SocialFeedStateRepository stateRepository;
     private final Validator validator;
@@ -61,6 +64,7 @@ public class SocialDispatchResultService {
         }
 
         // Không cần gửi Kafka hay thay đổi trạng thái outbox tại đây.
+        log.info("event=social_dispatch_result_applied service=integration-service rescueRequestId={}", event.rescue().id());
     }
 
 }

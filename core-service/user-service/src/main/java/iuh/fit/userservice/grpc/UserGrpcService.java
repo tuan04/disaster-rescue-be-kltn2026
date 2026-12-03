@@ -49,6 +49,8 @@ public class UserGrpcService extends UserGrpcServiceGrpc.UserGrpcServiceImplBase
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();
+        log.debug("event=users_grpc_lookup_completed service=user-service requestedCount={} returnedCount={}",
+                userIds.size(), userResponses.size());
     }
 
 
@@ -61,6 +63,7 @@ public class UserGrpcService extends UserGrpcServiceGrpc.UserGrpcServiceImplBase
         int size = request.getSize();
 
         if (page < 0 || size < 1 || size > 1000) {
+            log.warn("event=notification_recipients_rejected service=user-service reason=invalid_pagination page={} size={}", page, size);
             observer.onError(
                     Status.INVALID_ARGUMENT
                             .withDescription(
@@ -85,9 +88,12 @@ public class UserGrpcService extends UserGrpcServiceGrpc.UserGrpcServiceImplBase
 
             observer.onNext(response);
             observer.onCompleted();
+            log.debug("event=notification_recipients_grpc_served service=user-service page={} count={} hasNext={}",
+                    page, userPage.getNumberOfElements(), userPage.hasNext());
 
         } catch (Exception exception) {
-            log.error("Không lấy được danh sách userId nhận thông báo", exception);
+            log.error("event=notification_recipients_lookup_failed service=user-service errorType={}",
+                    exception.getClass().getSimpleName());
 
             observer.onError(
                     Status.INTERNAL

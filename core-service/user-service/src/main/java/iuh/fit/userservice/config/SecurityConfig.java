@@ -75,7 +75,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/v1/users"
-                        ).hasAnyRole("ADMIN", "COORDINATOR")
+                        ).hasAnyRole("ADMIN", "LEADER","COORDINATOR")
 
                         // Danh sách ID và tên phục vụ nghiệp vụ quản lý đội.
                         .requestMatchers(

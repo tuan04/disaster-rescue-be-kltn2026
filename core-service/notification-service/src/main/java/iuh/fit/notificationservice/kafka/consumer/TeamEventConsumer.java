@@ -19,17 +19,17 @@ public class TeamEventConsumer {
     @KafkaHandler
     public void consumeTeamMemberEvent(TeamMemberEvent event) {
         if (event == null) {
-            log.warn("Received null TeamMemberEvent from topic 'team-events' (deserialization error or tombstone message), skipping.");
+            log.warn("event=team_event_ignored service=notification-service reason=null_event");
             return;
         }
 
         if (event.eventType() == null) {
-            log.warn("Received TeamMemberEvent without eventType from topic 'team-events': {}, skipping.", event);
+            log.warn("event=team_event_ignored service=notification-service reason=missing_event_type");
             return;
         }
 
-        log.info("Received TeamMemberEvent from topic 'team-events': type={}, team={}, targetUser={}",
-                event.eventType(), event.teamName(), event.targetUserId());
+        log.info("event=team_event_received service=notification-service type={} teamId={} userId={}",
+                event.eventType(), event.teamId(), event.targetUserId());
 
         String title = switch (event.eventType()) {
             case APPROVED -> "Đội cứu hộ đã được phê duyệt!";
@@ -58,6 +58,6 @@ public class TeamEventConsumer {
 
     @KafkaHandler(isDefault = true)
     public void handleOtherEvents(Object object) {
-        log.debug("Ignored unhandled message from topic team-events: {}", object);
+        log.debug("event=kafka_message_ignored service=notification-service topic=team-events reason=unsupported_type");
     }
 }

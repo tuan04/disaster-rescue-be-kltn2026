@@ -84,8 +84,8 @@ public class TeamLocationTrackService {
                 stringRedisTemplate.opsForSet().add(ACTIVE_TEAMS_SET_KEY, campaignTeamId.toString());
                 stringRedisTemplate.delete(bufferKey(campaignTeamId, assignmentId));
             } catch (Exception ex) {
-                log.warn("Không thể bật tracking hành trình trong Redis cho team={}, assignment={}: {}",
-                        campaignTeamId, assignmentId, ex.getMessage());
+                log.warn("event=team_tracking_start_failed service=dispatch-service teamId={} assignmentId={} errorType={}",
+                        campaignTeamId, assignmentId, ex.getClass().getSimpleName());
             }
         });
     }
@@ -120,7 +120,7 @@ public class TeamLocationTrackService {
                     }
                     double elapsedSeconds = Math.max(1.0, (epochMs - lastPoint.epochMs()) / 1000.0);
                     if ((distance / elapsedSeconds) > MAX_SPEED_MPS) {
-                        log.debug("Bỏ qua điểm GPS nhảy cóc bất thường cho team={}: distance={}m, dt={}s",
+                        log.debug("event=gps_jump_ignored service=dispatch-service teamId={} distanceMeters={} elapsedSeconds={}",
                                 teamId, distance, elapsedSeconds);
                         return;
                     }
@@ -136,7 +136,8 @@ public class TeamLocationTrackService {
                 flushIntermediate(teamId, assignmentId);
             }
         } catch (Exception ex) {
-            log.warn("Lỗi ghi điểm hành trình vào Redis cho team={}: {}", teamId, ex.getMessage());
+            log.warn("event=team_tracking_append_failed service=dispatch-service teamId={} errorType={}",
+                    teamId, ex.getClass().getSimpleName());
         }
     }
 
@@ -160,8 +161,8 @@ public class TeamLocationTrackService {
             saveLineStringSegment(campaignTeamId, assignmentId, rawPoints);
             stringRedisTemplate.opsForList().trim(bufKey, rawPoints.size() - 1L, -1L);
         } catch (Exception ex) {
-            log.warn("Lỗi flush giữa ca hành trình cho team={}, assignment={}: {}",
-                    campaignTeamId, assignmentId, ex.getMessage());
+            log.warn("event=team_tracking_intermediate_flush_failed service=dispatch-service teamId={} assignmentId={} errorType={}",
+                    campaignTeamId, assignmentId, ex.getClass().getSimpleName());
         } finally {
             releaseLock(lockKey, lockToken);
         }
@@ -188,7 +189,7 @@ public class TeamLocationTrackService {
                     List<String> remainingPoints = stringRedisTemplate.opsForList().range(bufKey, 0, -1);
                     saveLineStringSegment(campaignTeamId, assignmentId, remainingPoints);
                 } else {
-                    log.warn("Không thể giữ lock flush cuối cho team={}, assignment={}; bỏ qua đọc buffer để tránh ghi trùng.",
+                    log.warn("event=team_tracking_lock_not_acquired service=dispatch-service teamId={} assignmentId={}",
                             campaignTeamId, assignmentId);
                 }
 
@@ -203,8 +204,8 @@ public class TeamLocationTrackService {
                         campaignTeamId.toString()
                 );
             } catch (Exception ex) {
-                log.warn("Lỗi hoàn tất tracking bất đồng bộ cho team={}, assignment={}: {}",
-                        campaignTeamId, assignmentId, ex.getMessage());
+                log.warn("event=team_tracking_finish_failed service=dispatch-service teamId={} assignmentId={} errorType={}",
+                        campaignTeamId, assignmentId, ex.getClass().getSimpleName());
             } finally {
                 if (lockToken != null) {
                     releaseLock(lockKey, lockToken);
@@ -232,11 +233,13 @@ public class TeamLocationTrackService {
                     UUID assignmentId = UUID.fromString(activeAssignmentRaw.trim());
                     flushIntermediate(teamId, assignmentId);
                 } catch (Exception ex) {
-                    log.warn("Lỗi flush định kỳ cho team={}: {}", teamIdRaw, ex.getMessage());
+                    log.warn("event=team_tracking_scheduled_flush_failed service=dispatch-service teamId={} errorType={}",
+                            teamIdRaw, ex.getClass().getSimpleName());
                 }
             }
         } catch (Exception ex) {
-            log.warn("Không thể chạy flush định kỳ hành trình từ Redis: {}", ex.getMessage());
+            log.warn("event=team_tracking_scheduled_flush_failed service=dispatch-service errorType={}",
+                    ex.getClass().getSimpleName());
         }
     }
 
@@ -313,7 +316,8 @@ public class TeamLocationTrackService {
             Boolean acquired = stringRedisTemplate.opsForValue().setIfAbsent(lockKey, token, FLUSH_LOCK_TTL);
             return Boolean.TRUE.equals(acquired) ? token : null;
         } catch (Exception ex) {
-            log.warn("Không thể tạo Redis lock {}: {}", lockKey, ex.getMessage());
+            log.warn("event=team_tracking_redis_lock_failed service=dispatch-service lockKey={} errorType={}",
+                    lockKey, ex.getClass().getSimpleName());
             return null;
         }
     }
@@ -327,7 +331,8 @@ public class TeamLocationTrackService {
                     return token;
                 }
             } catch (Exception ex) {
-                log.warn("Lỗi Redis khi chờ lock {}: {}", lockKey, ex.getMessage());
+                log.warn("event=team_tracking_redis_lock_failed service=dispatch-service lockKey={} errorType={}",
+                        lockKey, ex.getClass().getSimpleName());
                 return null;
             }
             if (attempt + 1 < FINISH_LOCK_MAX_RETRIES) {
@@ -346,7 +351,8 @@ public class TeamLocationTrackService {
         try {
             stringRedisTemplate.execute(RELEASE_LOCK_SCRIPT, List.of(lockKey), lockToken);
         } catch (Exception ex) {
-            log.warn("Không thể giải phóng Redis lock {}: {}", lockKey, ex.getMessage());
+            log.warn("event=team_tracking_redis_unlock_failed service=dispatch-service lockKey={} errorType={}",
+                    lockKey, ex.getClass().getSimpleName());
         }
     }
 

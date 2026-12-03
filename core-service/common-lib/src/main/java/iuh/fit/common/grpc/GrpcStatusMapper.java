@@ -28,7 +28,7 @@ public class GrpcStatusMapper {
             return Status.PERMISSION_DENIED.withDescription(e.getMessage());
         }
 
-        log.error("Unhandled gRPC exception", e);
+        log.error("event=grpc_request_failed errorType={} stack={}", e.getClass().getName(), java.util.Arrays.toString(e.getStackTrace()));
         return Status.INTERNAL.withDescription("Internal server error");
     }
 
@@ -37,7 +37,7 @@ public class GrpcStatusMapper {
         String message = be.getMessage();
 
         if (errorCode == null) {
-            log.error("BusinessException with null ErrorCode", be);
+            log.error("event=grpc_request_failed reason=missing_error_code");
             return Status.INTERNAL.withDescription("Internal server error");
         }
 
@@ -50,7 +50,7 @@ public class GrpcStatusMapper {
             case BAD_GATEWAY -> Status.UNAVAILABLE.withDescription(message);
             case TOO_MANY_REQUESTS -> Status.RESOURCE_EXHAUSTED.withDescription(message);
             case INTERNAL_SERVER_ERROR -> {
-                log.error("BusinessException with INTERNAL_SERVER_ERROR: {}", message);
+                log.error("event=grpc_request_failed errorCode=INTERNAL_SERVER_ERROR");
                 yield Status.INTERNAL.withDescription("Internal server error");
             }
         };

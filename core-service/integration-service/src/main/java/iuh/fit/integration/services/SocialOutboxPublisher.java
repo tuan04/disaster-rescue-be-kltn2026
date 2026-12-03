@@ -1,5 +1,6 @@
 package iuh.fit.integration.services;
 
+import iuh.fit.common.logging.LogValue;
 import iuh.fit.integration.entity.SocialRawFeed;
 import iuh.fit.integration.kafka.producer.SocialApprovedEventProducer;
 import iuh.fit.integration.repository.SocialFeedStateRepository;
@@ -62,8 +63,8 @@ public class SocialOutboxPublisher {
                 // Không đánh dấu SENT vì chưa có kết quả xác nhận rõ ràng.
                 // Outbox vẫn PENDING để xử lý ở lần chạy sau.
                 log.info(
-                        "Dung gui outbox do thread bi interrupt, feedId={}",
-                        feed.getId()
+                        "event=social_outbox_publish_interrupted service=integration-service feedId={}",
+                        LogValue.id(feed.getId())
                 );
 
                 // Kết thúc lượt gửi để ứng dụng có thể dừng.
@@ -96,8 +97,8 @@ public class SocialOutboxPublisher {
 
                 // Ghi nhận lỗi để theo dõi.
                 log.warn(
-                        "Gui outbox chua thanh cong, feedId={}, eventId={}, error={}",
-                        feed.getId(),
+                        "event=social_outbox_publish_deferred service=integration-service feedId={} eventId={} errorType={}",
+                        LogValue.id(feed.getId()),
                         feed.getApprovalEventId(),
                         errorCode
                 );

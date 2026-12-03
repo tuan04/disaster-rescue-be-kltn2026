@@ -16,7 +16,7 @@ public class LocationEventConsumer {
 
     @KafkaListener(topics = LOCATION_TOPIC)
     public void consumeTeamLocationUpdate(TeamLocationUpdatedEvent teamLocation) {
-        log.info("Received location update: {}", teamLocation);
+        log.debug("event=team_location_received service=notification-service teamId={}", teamLocation == null ? null : teamLocation.teamId());
 
         webSocketNotificationService.broadcast("/topic/teams/%s/location".formatted(teamLocation.teamId()),
                 teamLocation);

@@ -3,6 +3,7 @@ package iuh.fit.notificationservice.services;
 import iuh.fit.common.kafka.dto.RescueAssignedEvent;
 import iuh.fit.common.kafka.dto.RescueAcceptedEvent;
 import iuh.fit.common.kafka.dto.RescueRejectedEvent;
+import iuh.fit.common.logging.BusinessLog;
 import iuh.fit.notificationservice.client.ResourceTeamGrpcClient;
 import iuh.fit.notificationservice.dtos.NotificationSocketMessage;
 import iuh.fit.notificationservice.entity.Notification;
@@ -59,7 +60,8 @@ public class RescueAssignmentNotificationService {
         var recipients = resourceTeamGrpcClient.findRecipientsByTeamIds(List.of(teamId))
                 .get(teamId);
         if (!recipients.teamExists() || recipients.userIds().isEmpty()) {
-            log.warn("No recipients for rescue request {}, team {}", requestId, teamId);
+            log.warn("event=team_notification_skipped service=notification-service reason=no_recipients rescueRequestId={} teamId={}",
+                    requestId, teamId);
             return;
         }
 
@@ -82,6 +84,10 @@ public class RescueAssignmentNotificationService {
                 .title(notification.getTitle()).content(notification.getContent())
                 .createdAt(notification.getCreatedAt()).build();
 
+        BusinessLog.afterCommit(log,
+                "event=team_notification_persisted service=notification-service notificationId={} rescueRequestId={} teamId={} type={} recipientCount={}",
+                notification.getId(), requestId, teamId, type, userIds.size());
+
         // Chỉ gửi socket sau khi thông báo và danh sách người nhận đã được commit.
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
@@ -91,7 +97,8 @@ public class RescueAssignmentNotificationService {
                         webSocketNotificationService.sendToUser(userId, message);
                     } catch (RuntimeException exception) {
                         // Thông báo vẫn nằm trong DB để client lấy lại khi kết nối.
-                        log.error("Failed to send assignment notification to user {}", userId, exception);
+                        log.error("event=team_notification_socket_failed service=notification-service userId={} notificationId={} errorType={}",
+                                userId, notification.getId(), exception.getClass().getSimpleName());
                     }
                 }
             }

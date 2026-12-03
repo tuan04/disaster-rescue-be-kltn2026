@@ -22,6 +22,8 @@ public class SocialSosNotificationConsumer {
         try {
             // Nhận thẳng SOSResponse, không parse String.
             // Xử lý giống thông báo cứu hộ thông thường.
+            log.info("event=social_sos_notification_received service=notification-service rescueRequestId={}",
+                    event == null ? null : event.id());
             notificationService.processSOSEvent(event);
 
         } catch (RuntimeException exception) {
@@ -29,8 +31,9 @@ public class SocialSosNotificationConsumer {
             // Theo yêu cầu của bạn: lỗi xử lý thì ghi log rồi kết thúc.
             // Không ném lại lỗi để container retry việc gửi thông báo.
             log.error(
-                    "Xu ly thong bao social that bai",
-                    exception
+                    "event=social_sos_notification_failed service=notification-service rescueRequestId={} errorType={}",
+                    event == null ? null : event.id(),
+                    exception.getClass().getSimpleName()
             );
         }
     }

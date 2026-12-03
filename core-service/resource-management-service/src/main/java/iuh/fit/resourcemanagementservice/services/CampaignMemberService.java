@@ -1,5 +1,9 @@
 package iuh.fit.resourcemanagementservice.services;
 
+import iuh.fit.common.logging.BusinessLog;
+
+import lombok.extern.slf4j.Slf4j;
+
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.common.grpc.UserInfoGrpcResponse;
@@ -40,6 +44,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CampaignMemberService {
 
     private final CampaignMemberRepository campaignMemberRepository;
@@ -218,6 +223,7 @@ public class CampaignMemberService {
             );
         }
 
+        BusinessLog.afterCommit(log, "event=team_members_processed service=resource-management-service teamId={} userId={} count={}", teamId, currentUserId, savedMembers == null ? 0 : savedMembers.size());
         return savedMembers == null ? List.of() : savedMembers.stream().map(campaignMemberMapper::toResponse).toList();
     }
 
@@ -268,6 +274,7 @@ public class CampaignMemberService {
         if (member.getMemberId() != null) {
             teamEventProducer.publishUserTeamSyncEvent(member.getMemberId(), null, null, "RESCUER");
         }
+        BusinessLog.afterCommit(log, "event=team_member_removed service=resource-management-service teamId={} membershipId={} userId={}", teamId, memberId, currentUserId);
     }
 
     @Transactional(readOnly = true)
@@ -347,7 +354,8 @@ public class CampaignMemberService {
                 );
             }
 
-            return campaignMemberMapper.toResponse(saved);
+            BusinessLog.afterCommit(log, "event=team_invitation_accepted service=resource-management-service membershipId={} userId={}", saved == null ? null : saved.getId(), rescuerId);
+        return campaignMemberMapper.toResponse(saved);
         } finally {
             redisService.releaseLock(lockKey, lockToken);
         }
@@ -378,6 +386,7 @@ public class CampaignMemberService {
                 String.format("%s đã từ chối lời mời gia nhập đội \"%s\".", saved.getFullName(), saved.getCampaignTeam().getTeamName())
         );
 
+        BusinessLog.afterCommit(log, "event=team_invitation_declined service=resource-management-service membershipId={} userId={}", saved == null ? null : saved.getId(), rescuerId);
         return campaignMemberMapper.toResponse(saved);
     }
 
@@ -459,6 +468,7 @@ public class CampaignMemberService {
                 String.format("%s đã gửi yêu cầu gia nhập đội cứu hộ \"%s\".", saved.getFullName(), team.getTeamName())
         );
 
+        BusinessLog.afterCommit(log, "event=team_join_requested service=resource-management-service membershipId={} userId={}", saved == null ? null : saved.getId(), rescuerId);
         return campaignMemberMapper.toResponse(saved);
     }
 
@@ -481,6 +491,7 @@ public class CampaignMemberService {
         member.setMembershipStatus(MembershipStatus.CANCELLED);
         CampaignMember saved = campaignMemberRepository.save(member);
 
+        BusinessLog.afterCommit(log, "event=team_join_canceled service=resource-management-service membershipId={} userId={}", saved == null ? null : saved.getId(), rescuerId);
         return campaignMemberMapper.toResponse(saved);
     }
 
@@ -540,7 +551,8 @@ public class CampaignMemberService {
                 );
             }
 
-            return campaignMemberMapper.toResponse(saved);
+            BusinessLog.afterCommit(log, "event=team_join_approved service=resource-management-service membershipId={} userId={}", saved == null ? null : saved.getId(), leaderId);
+        return campaignMemberMapper.toResponse(saved);
         } finally {
             redisService.releaseLock(lockKey, lockToken);
         }
@@ -579,6 +591,7 @@ public class CampaignMemberService {
                 String.format("Yêu cầu gia nhập đội cứu hộ \"%s\" của bạn đã bị từ chối.", saved.getCampaignTeam().getTeamName())
         );
 
+        BusinessLog.afterCommit(log, "event=team_join_rejected service=resource-management-service membershipId={} userId={}", saved == null ? null : saved.getId(), leaderId);
         return campaignMemberMapper.toResponse(saved);
     }
 

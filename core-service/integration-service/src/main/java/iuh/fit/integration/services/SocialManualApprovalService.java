@@ -1,5 +1,7 @@
 package iuh.fit.integration.services;
 
+import lombok.extern.slf4j.Slf4j;
+
 
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
@@ -21,6 +23,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SocialManualApprovalService {
     private final SocialRawFeedRepository feedRepository;
     private final SocialFeedStateRepository stateRepository;
@@ -107,6 +110,7 @@ public class SocialManualApprovalService {
             );
         }
 
+        log.info("event=social_feed_approved service=integration-service feedId={} eventId={}", iuh.fit.common.logging.LogValue.id(feedId), event.eventId());
         return feedRepository.findById(feedId)
                 .orElseThrow(() -> new BusinessException(
                         ErrorCode.RESOURCE_NOT_FOUND,
@@ -149,6 +153,7 @@ public class SocialManualApprovalService {
             );
         }
 
+        log.info("event=social_feed_rejected service=integration-service feedId={}", iuh.fit.common.logging.LogValue.id(feedId));
         return rejectedFeed;
     }
 

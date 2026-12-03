@@ -3,6 +3,14 @@ services:
     image: redis:7-alpine
     container_name: sos_redis
     restart: unless-stopped
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-southeast-1
+        awslogs-group: /disaster-rescue/prod/redis
+        awslogs-stream: redis
+        mode: non-blocking
+        max-buffer-size: "4m"
     command: redis-server --requirepass ${REDIS_PASSWORD} --appendonly yes
     ports:
       - "6379:6379"
@@ -15,6 +23,14 @@ services:
     image: confluentinc/cp-kafka:7.8.0
     container_name: sos_kafka
     restart: unless-stopped
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-southeast-1
+        awslogs-group: /disaster-rescue/prod/kafka
+        awslogs-stream: kafka
+        mode: non-blocking
+        max-buffer-size: "4m"
     ports:
       - "9094:9094"
     environment:
@@ -40,6 +56,14 @@ services:
     image: n8nio/n8n:latest
     container_name: n8n
     restart: unless-stopped
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-southeast-1
+        awslogs-group: /disaster-rescue/prod/n8n
+        awslogs-stream: n8n
+        mode: non-blocking
+        max-buffer-size: "4m"
     ports:
       - "5678:5678"
     environment:

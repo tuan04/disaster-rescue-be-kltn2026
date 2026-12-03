@@ -66,7 +66,7 @@ public class NewsService {
 
         if (!newsToSave.isEmpty()) {
             disasterNewsRepository.saveAll(newsToSave);
-            log.info("Đã ingest thành công {} tin tức mới từ n8n (bỏ qua {} tin trùng/lỗi)", inserted, skipped);
+            log.info("event=news_ingested service=integration-service inserted={} skipped={}", inserted, skipped);
         }
 
         return NewsIngestResponse.builder()

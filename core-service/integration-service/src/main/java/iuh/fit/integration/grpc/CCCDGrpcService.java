@@ -8,9 +8,11 @@ import iuh.fit.common.grpc.CCCDImageGrpcRequest;
 import iuh.fit.integration.dtos.response.CCCDExtractionResponse;
 import iuh.fit.integration.services.CCCDExtractionService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.grpc.server.service.GrpcService;
 
 
+@Slf4j
 @GrpcService
 @RequiredArgsConstructor
 public class CCCDGrpcService extends integration_serviceGrpc.integration_serviceImplBase{
@@ -37,6 +39,8 @@ public class CCCDGrpcService extends integration_serviceGrpc.integration_service
                     .build();
 
         } catch (Exception exception) {
+            log.warn("event=cccd_grpc_failed service=integration-service errorType={}",
+                    exception.getClass().getSimpleName());
             responseObserver.onError(
                     GrpcStatusMapper.toGrpcStatus(exception)
                             .asRuntimeException()
@@ -44,6 +48,7 @@ public class CCCDGrpcService extends integration_serviceGrpc.integration_service
             return;
         }
 
+        log.info("event=cccd_grpc_completed service=integration-service");
         responseObserver.onNext(response);
         responseObserver.onCompleted();
     }

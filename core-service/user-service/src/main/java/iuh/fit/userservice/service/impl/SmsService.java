@@ -68,10 +68,10 @@ public class SmsService {
                     .retrieve()
                     .toBodilessEntity();
 
-            log.info("Đã gọi webhook MacroDroid để yêu cầu gửi OTP");
+            log.info("event=otp_delivery_requested service=user-service provider=macrodroid");
         } catch (RestClientException ex) {
             // Không log URL vì chứa webhook, số điện thoại và OTP.
-            log.warn("Lỗi gọi webhook MacroDroid: {}",
+            log.warn("event=otp_delivery_failed service=user-service provider=macrodroid errorType={}",
                     ex.getClass().getSimpleName());
 
             throw new BusinessException(

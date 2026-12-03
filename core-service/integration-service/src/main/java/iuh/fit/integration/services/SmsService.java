@@ -13,6 +13,7 @@ import java.util.Arrays;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SmsService {
     private final SmsEventProducer smsEventProducer;
 
@@ -56,6 +57,7 @@ public class SmsService {
                 .build();
         smsEventProducer.publishSmsEvent(smsEvent);
 
+        log.info("event=sms_sos_publish_requested service=integration-service");
     }
 
     private String normalizePhone(String phone) {

@@ -1,5 +1,9 @@
 package iuh.fit.resourcemanagementservice.services;
 
+import iuh.fit.common.logging.BusinessLog;
+
+import lombok.extern.slf4j.Slf4j;
+
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.resourcemanagementservice.dtos.request.CreateTeamMobileInventoryRequest;
@@ -19,6 +23,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class TeamMobileInventoryService {
 
     private final TeamMobileInventoryRepository inventoryRepository;
@@ -66,6 +71,7 @@ public class TeamMobileInventoryService {
             savedList.add(inventoryRepository.save(inventoryToSave));
         }
 
+        BusinessLog.afterCommit(log, "event=team_inventory_imported service=resource-management-service teamId={} count={}", request.campaignTeamId(), savedList.size());
         return savedList.stream()
                 .map(TeamMobileInventoryResponse::fromEntity)
                 .toList();
@@ -96,6 +102,7 @@ public class TeamMobileInventoryService {
             updatedList.add(inventoryRepository.save(existing));
         }
 
+        BusinessLog.afterCommit(log, "event=team_inventory_updated service=resource-management-service count={}", updatedList.size());
         return updatedList.stream()
                 .map(TeamMobileInventoryResponse::fromEntity)
                 .toList();
@@ -114,6 +121,7 @@ public class TeamMobileInventoryService {
 
         existing.setIsDeleted(true);
         inventoryRepository.save(existing);
+        BusinessLog.afterCommit(log, "event=team_inventory_deleted service=resource-management-service inventoryId={}", id);
     }
 
     /**

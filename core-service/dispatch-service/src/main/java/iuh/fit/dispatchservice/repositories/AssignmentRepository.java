@@ -19,6 +19,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface AssignmentRepository extends JpaRepository<Assignment, UUID> {
+    boolean existsByCampaignTeamIdAndStatus(
+            UUID campaignTeamId,
+            AssignmentStatus status);
+
     Optional<Assignment> findByCampaignTeamIdAndStatus(
             UUID campaignTeamId,
             AssignmentStatus status);
@@ -40,6 +44,11 @@ public interface AssignmentRepository extends JpaRepository<Assignment, UUID> {
     List<Assignment> findAllByRescueRequestIdAndStatus(
             @Param("rescueRequestId") UUID rescueRequestId,
             @Param("status") AssignmentStatus status);
+
+    @Query("SELECT a FROM Assignment a WHERE a.rescueRequest.id = :rescueRequestId AND a.status IN :statuses")
+    List<Assignment> findAllByRescueRequestIdAndStatusIn(
+            @Param("rescueRequestId") UUID rescueRequestId,
+            @Param("statuses") List<AssignmentStatus> statuses);
 
     @Query("SELECT a FROM Assignment a " +
            "JOIN FETCH a.rescueRequest r " +

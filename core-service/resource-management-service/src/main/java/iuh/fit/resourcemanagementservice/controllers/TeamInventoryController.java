@@ -4,6 +4,7 @@ import iuh.fit.common.response.ApiResponse;
 import iuh.fit.resourcemanagementservice.dtos.request.CreateTeamMobileInventoryRequest;
 import iuh.fit.resourcemanagementservice.dtos.request.UpdateTeamMobileInventoryRequest;
 import iuh.fit.resourcemanagementservice.dtos.response.TeamMobileInventoryResponse;
+import iuh.fit.resourcemanagementservice.security.RequireRoles;
 import iuh.fit.resourcemanagementservice.services.TeamMobileInventoryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ public class TeamInventoryController {
     /**
      * API Lấy danh sách toàn bộ vật phẩm trong kho lưu động của một đội cứu hộ
      */
+    @RequireRoles({"ADMIN", "COORDINATOR", "LEADER", "RESCUER"})
     @GetMapping("/{teamId}")
     public ResponseEntity<ApiResponse<List<TeamMobileInventoryResponse>>> getInventoriesByTeam(
             @PathVariable("teamId") UUID teamId
@@ -34,6 +36,7 @@ public class TeamInventoryController {
     /**
      * API Bổ sung danh sách vật phẩm vào kho lưu động của đội cứu hộ (hỗ trợ cộng dồn tự động)
      */
+    @RequireRoles({"ADMIN", "COORDINATOR", "LEADER", "RESCUER"})
     @PostMapping
     public ResponseEntity<ApiResponse<List<TeamMobileInventoryResponse>>> createInventories(
             @Valid @RequestBody CreateTeamMobileInventoryRequest request
@@ -45,6 +48,7 @@ public class TeamInventoryController {
     /**
      * API Cập nhật thông tin tồn kho lưu động hàng loạt
      */
+    @RequireRoles({"ADMIN", "COORDINATOR", "LEADER", "RESCUER"})
     @PatchMapping
     public ResponseEntity<ApiResponse<List<TeamMobileInventoryResponse>>> updateInventories(
             @Valid @RequestBody List<UpdateTeamMobileInventoryRequest> requests
@@ -56,6 +60,7 @@ public class TeamInventoryController {
     /**
      * API Xóa mềm tồn kho lưu động (isDeleted = true)
      */
+    @RequireRoles({"ADMIN", "COORDINATOR", "LEADER", "RESCUER"})
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteInventory(
             @PathVariable("id") UUID id

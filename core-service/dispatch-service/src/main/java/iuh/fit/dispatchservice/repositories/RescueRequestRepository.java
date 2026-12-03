@@ -5,12 +5,14 @@ import iuh.fit.dispatchservice.dtos.projection.RescueStatisticsProjection;
 import iuh.fit.dispatchservice.entity.RescueRequest;
 import iuh.fit.dispatchservice.enums.AssignmentStatus;
 import iuh.fit.dispatchservice.enums.RequestStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.lang.NonNull;
@@ -18,9 +20,14 @@ import org.springframework.lang.NonNull;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface RescueRequestRepository extends JpaRepository<RescueRequest, UUID>, JpaSpecificationExecutor<RescueRequest> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM RescueRequest r WHERE r.id = :id")
+    Optional<RescueRequest> findByIdForUpdate(@Param("id") UUID id);
 
     @Override
     @NonNull

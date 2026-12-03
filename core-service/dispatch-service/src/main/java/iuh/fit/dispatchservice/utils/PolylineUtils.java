@@ -33,6 +33,9 @@ public final class PolylineUtils {
             int shift = 0;
             int result = 0;
             do {
+                if (index >= len) {
+                    return coordinates;
+                }
                 b = encodedPath.charAt(index++) - 63;
                 result |= (b & 0x1f) << shift;
                 shift += 5;
@@ -43,6 +46,9 @@ public final class PolylineUtils {
             shift = 0;
             result = 0;
             do {
+                if (index >= len) {
+                    return coordinates;
+                }
                 b = encodedPath.charAt(index++) - 63;
                 result |= (b & 0x1f) << shift;
                 shift += 5;
@@ -59,15 +65,51 @@ public final class PolylineUtils {
         return coordinates;
     }
 
-    public static LineString decodeToLineString(String encodedPath) {
-        List<Coordinate> coords = decode(encodedPath);
-        if (coords.isEmpty()) {
+    public static LineString buildLineString(List<Coordinate> coords) {
+        if (coords == null || coords.isEmpty()) {
             return null;
         }
         if (coords.size() == 1) {
-            coords.add(new Coordinate(coords.get(0).x, coords.get(0).y));
+            List<Coordinate> pair = new ArrayList<>(2);
+            pair.add(coords.get(0));
+            pair.add(new Coordinate(coords.get(0).x, coords.get(0).y));
+            return GEOMETRY_FACTORY.createLineString(pair.toArray(new Coordinate[0]));
         }
         return GEOMETRY_FACTORY.createLineString(coords.toArray(new Coordinate[0]));
+    }
+
+    public static LineString decodeToLineString(String encodedPath) {
+        return buildLineString(decode(encodedPath));
+    }
+
+    /**
+     * Giải mã và ghép danh sách polyline chi tiết của từng chặng (steps[].polyline) thành một LineString liền mạch.
+     * Nếu không có step polyline hợp lệ sẽ fallback sang overview_polyline.
+     */
+    public static LineString decodeStepsToLineString(List<String> stepPolylines, String fallbackOverviewPolyline) {
+        if (stepPolylines != null && !stepPolylines.isEmpty()) {
+            List<Coordinate> merged = new ArrayList<>();
+            for (String stepEncoded : stepPolylines) {
+                if (stepEncoded == null || stepEncoded.isBlank()) {
+                    continue;
+                }
+                List<Coordinate> segment = decode(stepEncoded);
+                for (Coordinate coord : segment) {
+                    if (merged.isEmpty()) {
+                        merged.add(coord);
+                    } else {
+                        Coordinate last = merged.get(merged.size() - 1);
+                        if (Double.compare(last.x, coord.x) != 0 || Double.compare(last.y, coord.y) != 0) {
+                            merged.add(coord);
+                        }
+                    }
+                }
+            }
+            if (merged.size() >= 2) {
+                return buildLineString(merged);
+            }
+        }
+        return decodeToLineString(fallbackOverviewPolyline);
     }
 
     public static double calculateDistanceInMeters(LineString lineString, double pointLng, double pointLat) {

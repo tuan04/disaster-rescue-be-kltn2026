@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.common.kafka.dto.AIEvaluationNotificationResponse;
+import iuh.fit.common.kafka.dto.RescueCanceledEvent;
 import iuh.fit.common.kafka.dto.SOSRequest;
 import iuh.fit.common.kafka.dto.SOSResponse;
 import iuh.fit.common.response.PageResponse;
@@ -14,14 +15,18 @@ import iuh.fit.dispatchservice.dtos.projection.RescueRequestStatusProjection;
 import iuh.fit.dispatchservice.dtos.request.RescueRequestFilterRequest;
 import iuh.fit.dispatchservice.dtos.request.UpdateSOSRequest;
 import iuh.fit.dispatchservice.dtos.response.RescueRequestListResponse;
+import iuh.fit.dispatchservice.entity.Assignment;
 import iuh.fit.dispatchservice.entity.Location;
 import iuh.fit.dispatchservice.entity.MapPoint;
 import iuh.fit.dispatchservice.entity.RescueRequest;
+import iuh.fit.dispatchservice.enums.AssignmentStatus;
 import iuh.fit.dispatchservice.enums.EmergencyLevel;
 import iuh.fit.dispatchservice.enums.PointType;
 import iuh.fit.dispatchservice.enums.RequestSource;
 import iuh.fit.dispatchservice.enums.RequestStatus;
+import iuh.fit.dispatchservice.kafka.producer.RescueEventProducer;
 import iuh.fit.dispatchservice.kafka.producer.SosEventProducer;
+import iuh.fit.dispatchservice.repositories.AssignmentRepository;
 import iuh.fit.dispatchservice.repositories.LocationRepository;
 import iuh.fit.dispatchservice.repositories.MapPointRepository;
 import iuh.fit.dispatchservice.repositories.RescueRequestRepository;
@@ -38,6 +43,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -52,13 +59,22 @@ public class RescueService {
     private static final int MAX_STATUS_BATCH_SIZE = 50;
 
     private final RescueRequestRepository rescueRequestRepository;
+    private final AssignmentRepository assignmentRepository;
     private final MapPointRepository mapPointRepository;
     private final LocationRepository locationRepository;
     private final SosEventProducer sosEventProducer;
+    private final RescueEventProducer rescueEventProducer;
+    private final TeamLocationTrackService teamLocationTrackService;
     private final GeometryFactory geometryFactory = new GeometryFactory(new PrecisionModel(), 4326);
 
     public RescueRequest getRescueRequest(UUID requestId) {
         return rescueRequestRepository.findById(requestId)
+                .orElseThrow(
+                        () -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy yêu cầu cứu hộ"));
+    }
+
+    public RescueRequest getRescueRequestForUpdate(UUID requestId) {
+        return rescueRequestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(
                         () -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy yêu cầu cứu hộ"));
     }
@@ -183,7 +199,7 @@ public class RescueService {
 
     @Transactional
     public SOSResponse updateSOSRequest(UpdateSOSRequest updateSOSRequest) {
-        RescueRequest existingRequest = rescueRequestRepository.findById(updateSOSRequest.getId())
+        RescueRequest existingRequest = rescueRequestRepository.findByIdForUpdate(updateSOSRequest.getId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy yêu cầu cứu hộ"));
 
         // Mobile chỉ gửi các trường được sửa; không xóa dữ liệu/trạng thái còn lại.
@@ -195,6 +211,38 @@ public class RescueService {
         }
         if (updateSOSRequest.getStatus() != null) {
             existingRequest.setStatus(updateSOSRequest.getStatus());
+            if (updateSOSRequest.getStatus() == RequestStatus.SAFE) {
+                LocalDateTime now = LocalDateTime.now();
+                if (existingRequest.getSafeAt() == null) {
+                    existingRequest.setSafeAt(now);
+                }
+                List<Assignment> openAssignments = assignmentRepository.findAllByRescueRequestIdAndStatusIn(
+                        existingRequest.getId(),
+                        List.of(AssignmentStatus.ACCEPTED, AssignmentStatus.ASSIGNED));
+                if (!openAssignments.isEmpty()) {
+                    for (Assignment assignment : openAssignments) {
+                        boolean wasAccepted = assignment.getStatus() == AssignmentStatus.ACCEPTED;
+                        assignment.setStatus(AssignmentStatus.CANCELED);
+                        assignment.setNotes("Người dân đã xác nhận an toàn");
+                        if (wasAccepted) {
+                            assignment.setCompletedAt(now);
+                            if (assignment.getDistanceMeters() == null) {
+                                assignment.setDistanceMeters(0.0);
+                            }
+                            teamLocationTrackService.finishTracking(
+                                    assignment.getCampaignTeamId(),
+                                    assignment.getId());
+                            rescueEventProducer.publishRescueCanceledEvent(new RescueCanceledEvent(
+                                    assignment.getId(),
+                                    existingRequest.getId(),
+                                    assignment.getCampaignTeamId(),
+                                    "Người dân đã xác nhận an toàn",
+                                    Instant.now()));
+                        }
+                    }
+                    assignmentRepository.saveAll(openAssignments);
+                }
+            }
         }
 
         RescueRequest updatedRescueRequest = rescueRequestRepository.save(existingRequest);

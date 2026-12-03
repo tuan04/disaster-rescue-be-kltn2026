@@ -72,24 +72,76 @@ public class AssignmentService {
                         () -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy nhiệm vụ cứu hộ"));
     }
 
-    private Assignment createAssignment(UUID requestId, UUID leaderId, String notes, AssignmentStatus initialStatus) {
-        RescueRequest rescueRequest = rescueService.getRescueRequest(requestId);
+    private void cancelOtherPendingAssignments(UUID requestId, UUID acceptedAssignmentId) {
+        List<Assignment> otherAssigned = assignmentRepository.findAllByRescueRequestIdAndStatus(
+                requestId, AssignmentStatus.ASSIGNED);
+        List<Assignment> toCancel = otherAssigned.stream()
+                .filter(a -> !a.getId().equals(acceptedAssignmentId))
+                .toList();
+        if (!toCancel.isEmpty()) {
+            for (Assignment other : toCancel) {
+                other.setStatus(AssignmentStatus.CANCELED);
+                other.setNotes("Đã có đội khác tiếp nhận");
+            }
+            assignmentRepository.saveAll(toCancel);
+        }
+    }
 
+    private Assignment createAssignment(UUID requestId, UUID leaderId, String notes, AssignmentStatus initialStatus) {
+        // Gọi gRPC lấy thông tin đội TRƯỚC khi khóa dòng RescueRequest để tránh giữ DB lock trong lúc chờ mạng
         TeamInfoResponse teamInfo = resourceTeamGrpcClient.getTeamByLeaderId(leaderId);
+        UUID campaignTeamId = UUID.fromString(teamInfo.getCampaignTeamId());
+
+        RescueRequest rescueRequest = rescueService.getRescueRequestForUpdate(requestId);
+
+        if (rescueRequest.getStatus() != RequestStatus.PENDING) {
+            throw new BusinessException(ErrorCode.CONFLICT,
+                    "Yêu cầu cứu hộ này đã có đội khác tiếp nhận hoặc đã kết thúc");
+        }
+
+        if (initialStatus == AssignmentStatus.ACCEPTED) {
+            if (assignmentRepository.existsByCampaignTeamIdAndStatus(campaignTeamId, AssignmentStatus.ACCEPTED)) {
+                throw new BusinessException(ErrorCode.CONFLICT,
+                        "Đội cứu hộ của bạn đang thực hiện một nhiệm vụ khác");
+            }
+
+            // Nếu đội đã được điều phối trước đó cho chính yêu cầu này, nâng cấp bản ghi ASSIGNED thay vì tạo trùng
+            Assignment assignment = assignmentRepository
+                    .findByCampaignTeamIdAndRescueRequestId(campaignTeamId, requestId, AssignmentStatus.ASSIGNED)
+                    .map(existing -> {
+                        existing.setStatus(AssignmentStatus.ACCEPTED);
+                        existing.setRespondedAt(LocalDateTime.now());
+                        if (notes != null && !notes.trim().isEmpty()) {
+                            existing.setNotes(existing.getNotes() != null && !existing.getNotes().isEmpty()
+                                    ? existing.getNotes() + " | " + notes.trim()
+                                    : notes.trim());
+                        }
+                        return existing;
+                    })
+                    .orElseGet(() -> Assignment.builder()
+                            .rescueRequest(rescueRequest)
+                            .campaignTeamId(campaignTeamId)
+                            .assignedTeamName(teamInfo.getTeamName())
+                            .leaderPhone(teamInfo.getLeaderPhone())
+                            .status(AssignmentStatus.ACCEPTED)
+                            .respondedAt(LocalDateTime.now())
+                            .notes(notes)
+                            .build());
+
+            rescueRequest.setStatus(RequestStatus.ACCEPTED);
+            Assignment saved = assignmentRepository.save(assignment);
+            cancelOtherPendingAssignments(requestId, saved.getId());
+            return saved;
+        }
 
         Assignment assignment = Assignment.builder()
                 .rescueRequest(rescueRequest)
-                .campaignTeamId(UUID.fromString(teamInfo.getCampaignTeamId()))
+                .campaignTeamId(campaignTeamId)
                 .assignedTeamName(teamInfo.getTeamName())
                 .leaderPhone(teamInfo.getLeaderPhone())
                 .status(initialStatus)
                 .notes(notes)
                 .build();
-
-        if (initialStatus == AssignmentStatus.ACCEPTED) {
-            rescueRequest.setStatus(RequestStatus.ACCEPTED);
-            assignment.setRespondedAt(LocalDateTime.now());
-        }
 
         return assignmentRepository.save(assignment);
     }
@@ -100,9 +152,22 @@ public class AssignmentService {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Danh sách phân công cứu hộ không được để trống");
         }
 
-        RescueRequest rescueRequest = rescueService.getRescueRequest(requestId);
+        RescueRequest rescueRequest = rescueService.getRescueRequestForUpdate(requestId);
+        if (rescueRequest.getStatus() != RequestStatus.PENDING) {
+            throw new BusinessException(ErrorCode.CONFLICT,
+                    "Chỉ có thể phân công cho yêu cầu cứu hộ đang chờ tiếp nhận");
+        }
 
+        java.util.Set<UUID> alreadyAssignedTeamIds = assignmentRepository
+                .findAllByRescueRequestIdAndStatus(requestId, AssignmentStatus.ASSIGNED)
+                .stream()
+                .map(Assignment::getCampaignTeamId)
+                .collect(java.util.stream.Collectors.toSet());
+
+        java.util.Set<UUID> seenTeamIds = new java.util.LinkedHashSet<>();
         List<Assignment> assignmentsToSave = assignmentRequests.stream()
+                .filter(req -> req.campaignTeamId() != null && seenTeamIds.add(req.campaignTeamId()))
+                .filter(req -> !alreadyAssignedTeamIds.contains(req.campaignTeamId()))
                 .map(req -> Assignment.builder()
                         .rescueRequest(rescueRequest)
                         .campaignTeamId(req.campaignTeamId())
@@ -112,6 +177,11 @@ public class AssignmentService {
                         .status(AssignmentStatus.ASSIGNED)
                         .build())
                 .toList();
+
+        if (assignmentsToSave.isEmpty()) {
+            throw new BusinessException(ErrorCode.CONFLICT,
+                    "Các đội được chọn đã được phân công cho yêu cầu này");
+        }
 
         List<Assignment> savedAssignments = assignmentRepository.saveAll(assignmentsToSave);
         for (Assignment assignment : savedAssignments) {
@@ -132,9 +202,23 @@ public class AssignmentService {
     }
 
     @Transactional
-    public Assignment acceptAssignedRescueByTeam(UUID teamId, UUID requestId, String note) {
+    public Assignment acceptAssignedRescueByTeam(UUID teamId, UUID requestId, UUID leaderId, String note) {
         if (teamId == null || requestId == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "teamId và requestId không được để trống");
+        }
+
+        // Xác minh người gọi là đội trưởng của teamId TRƯỚC khi khóa dòng RescueRequest
+        validateLeaderOfTeam(leaderId, teamId);
+
+        RescueRequest rescueRequest = rescueService.getRescueRequestForUpdate(requestId);
+        if (rescueRequest.getStatus() != RequestStatus.PENDING) {
+            throw new BusinessException(ErrorCode.CONFLICT,
+                    "Yêu cầu cứu hộ này đã có đội khác tiếp nhận hoặc đã kết thúc");
+        }
+
+        if (assignmentRepository.existsByCampaignTeamIdAndStatus(teamId, AssignmentStatus.ACCEPTED)) {
+            throw new BusinessException(ErrorCode.CONFLICT,
+                    "Đội cứu hộ của bạn đang thực hiện một nhiệm vụ khác");
         }
 
         Assignment assignment = assignmentRepository.findByCampaignTeamIdAndRescueRequestId(teamId, requestId, AssignmentStatus.ASSIGNED)
@@ -150,12 +234,6 @@ public class AssignmentService {
                     "Nhiệm vụ không ở trạng thái chờ tiếp nhận (trạng thái hiện tại: " + assignment.getStatus() + ")");
         }
 
-        RescueRequest rescueRequest = assignment.getRescueRequest();
-        if (rescueRequest.getStatus() != RequestStatus.PENDING) {
-            throw new BusinessException(ErrorCode.CONFLICT,
-                    "Yêu cầu cứu hộ này đã có đội khác tiếp nhận hoặc đã kết thúc");
-        }
-
         // Cập nhật trạng thái yêu cầu cứu nạn thành ACCEPTED
         rescueRequest.setStatus(RequestStatus.ACCEPTED);
 
@@ -169,6 +247,7 @@ public class AssignmentService {
         }
 
         Assignment saved = assignmentRepository.save(assignment);
+        cancelOtherPendingAssignments(requestId, saved.getId());
         onAssignmentAccepted(saved);
         BusinessLog.afterCommit(log, "event=rescue_assignment_accepted service=dispatch-service assignmentId={} rescueRequestId={} teamId={}", saved.getId(), requestId, teamId);
         return saved;
@@ -187,10 +266,12 @@ public class AssignmentService {
     }
 
     @Transactional
-    public void rejectAssignedRescueByTeam(UUID teamId, UUID requestId, String reason) {
+    public void rejectAssignedRescueByTeam(UUID teamId, UUID requestId, UUID leaderId, String reason) {
         if (teamId == null || requestId == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "teamId và requestId không được để trống");
         }
+
+        validateLeaderOfTeam(leaderId, teamId);
 
         Assignment assignment = assignmentRepository.findByCampaignTeamIdAndRescueRequestId(teamId, requestId, AssignmentStatus.ASSIGNED)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
@@ -256,12 +337,16 @@ public class AssignmentService {
                 .toList();
     }
 
-    private void validateLeaderOwnsAssignment(Assignment assignment, UUID leaderId) {
+    private void validateLeaderOfTeam(UUID leaderId, UUID teamId) {
+        if (leaderId == null || teamId == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Không xác định được danh tính đội trưởng");
+        }
         boolean isLeader;
         try {
-            isLeader = resourceTeamGrpcClient.isLeaderOfTeam(leaderId, assignment.getCampaignTeamId());
+            isLeader = resourceTeamGrpcClient.isLeaderOfTeam(leaderId, teamId);
         } catch (Exception e) {
-            log.error("event=leader_verification_failed service=dispatch-service userId={} errorType={}", leaderId, e.getClass().getSimpleName());
+            log.error("event=leader_verification_failed service=dispatch-service userId={} teamId={} errorType={}",
+                    leaderId, teamId, e.getClass().getSimpleName());
             throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, "Không thể xác thực thông tin đội cứu hộ");
         }
 
@@ -269,6 +354,10 @@ public class AssignmentService {
             throw new BusinessException(ErrorCode.FORBIDDEN,
                     "Bạn không phải là trưởng đội của đội cứu hộ được phân công nhiệm vụ này");
         }
+    }
+
+    private void validateLeaderOwnsAssignment(Assignment assignment, UUID leaderId) {
+        validateLeaderOfTeam(leaderId, assignment.getCampaignTeamId());
     }
 
     @Transactional
@@ -283,11 +372,16 @@ public class AssignmentService {
 
         validateLeaderOwnsAssignment(assignment, leaderId);
 
+        RescueRequest rescueRequest = rescueService.getRescueRequestForUpdate(assignment.getRescueRequest().getId());
+        if (rescueRequest.getStatus() == RequestStatus.SAFE || rescueRequest.getStatus() == RequestStatus.COMPLETED) {
+            throw new BusinessException(ErrorCode.CONFLICT,
+                    "Người dân đã xác nhận an toàn hoặc đã được cứu hộ");
+        }
+
         assignment.setStatus(AssignmentStatus.COMPLETED);
         LocalDateTime now = LocalDateTime.now();
         assignment.setCompletedAt(now);
 
-        RescueRequest rescueRequest = assignment.getRescueRequest();
         rescueRequest.setStatus(RequestStatus.COMPLETED);
         rescueRequest.setCompleteAt(now);
 
@@ -320,10 +414,15 @@ public class AssignmentService {
 
         validateLeaderOwnsAssignment(assignment, leaderId);
 
+        RescueRequest rescueRequest = rescueService.getRescueRequestForUpdate(assignment.getRescueRequest().getId());
+        if (rescueRequest.getStatus() == RequestStatus.SAFE || rescueRequest.getStatus() == RequestStatus.COMPLETED) {
+            throw new BusinessException(ErrorCode.CONFLICT,
+                    "Người dân đã xác nhận an toàn, không thể hủy nhiệm vụ");
+        }
+
         assignment.setStatus(AssignmentStatus.CANCELED);
         assignment.setNotes(reason.trim());
 
-        RescueRequest rescueRequest = assignment.getRescueRequest();
         rescueRequest.setStatus(RequestStatus.PENDING);
 
         RescueCanceledEvent event = new RescueCanceledEvent(
@@ -351,6 +450,10 @@ public class AssignmentService {
 
         return assignmentRepository
                 .findByCampaignTeamIdAndStatus(teamId, AssignmentStatus.ACCEPTED)
+                .filter(a -> {
+                    RequestStatus reqStatus = a.getRescueRequest() != null ? a.getRescueRequest().getStatus() : null;
+                    return reqStatus != RequestStatus.SAFE && reqStatus != RequestStatus.COMPLETED;
+                })
                 .map(AssignmentResponse::fromEntity)
                 .orElse(null);
     }

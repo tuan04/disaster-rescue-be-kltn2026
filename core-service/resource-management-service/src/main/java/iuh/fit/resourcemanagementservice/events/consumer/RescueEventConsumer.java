@@ -1,5 +1,6 @@
 package iuh.fit.resourcemanagementservice.events.consumer;
 
+import iuh.fit.common.kafka.dto.RescueAcceptedEvent;
 import iuh.fit.common.kafka.dto.RescueCanceledEvent;
 import iuh.fit.common.kafka.dto.RescueCompletedEvent;
 import iuh.fit.resourcemanagementservice.services.CampaignTeamService;
@@ -18,6 +19,13 @@ public class RescueEventConsumer {
     private final CampaignTeamService campaignTeamService;
 
     @KafkaHandler
+    public void consumeRescueAcceptedEvent(RescueAcceptedEvent event) {
+        log.info("event=rescue_acceptance_received service=resource-management-service rescueRequestId={} teamId={}",
+                event.requestId(), event.teamId());
+        campaignTeamService.setTeamBusy(event.teamId());
+    }
+
+    @KafkaHandler
     public void consumeRescueCompletedEvent(RescueCompletedEvent event) {
         log.info("event=rescue_completion_received service=resource-management-service rescueRequestId={}", event.requestId());
         campaignTeamService.setTeamReady(event.campaignTeamId());
@@ -27,5 +35,11 @@ public class RescueEventConsumer {
     public void consumeRescueCanceledEvent(RescueCanceledEvent event) {
         log.info("event=rescue_cancellation_received service=resource-management-service rescueRequestId={}", event.requestId());
         campaignTeamService.setTeamReady(event.campaignTeamId());
+    }
+
+    @KafkaHandler(isDefault = true)
+    public void handleUnknownEvent(Object event) {
+        log.debug("event=kafka_message_ignored service=resource-management-service topic={} payloadType={}",
+                RescueCompletedEvent.TOPIC_NAME, event != null ? event.getClass().getSimpleName() : "null");
     }
 }

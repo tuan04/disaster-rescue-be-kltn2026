@@ -438,7 +438,24 @@ public class CampaignTeamService {
     }
 
     /**
-     * Chuyển trạng thái đội sang READY
+     * Chuyển trạng thái đội sang BUSY khi tiếp nhận nhiệm vụ cứu hộ
+     */
+    @Transactional
+    public void setTeamBusy(UUID campaignTeamId) {
+        if (campaignTeamId == null) {
+            return;
+        }
+
+        CampaignTeam team = findById(campaignTeamId);
+        if (team.getStatus() == TeamStatus.BUSY || team.getStatus() == TeamStatus.DISBANDED) {
+            return;
+        }
+
+        team.setStatus(TeamStatus.BUSY);
+    }
+
+    /**
+     * Chuyển trạng thái đội từ BUSY về READY khi hoàn thành/hủy nhiệm vụ
      */
     @Transactional
     public void setTeamReady(UUID campaignTeamId) {
@@ -447,7 +464,7 @@ public class CampaignTeamService {
         }
 
         CampaignTeam team = findById(campaignTeamId);
-        if (team.getStatus() == TeamStatus.READY) {
+        if (team.getStatus() != TeamStatus.BUSY) {
             return;
         }
 

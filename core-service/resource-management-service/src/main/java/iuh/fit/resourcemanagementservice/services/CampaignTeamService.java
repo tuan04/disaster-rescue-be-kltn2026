@@ -454,6 +454,20 @@ public class CampaignTeamService {
         team.setStatus(TeamStatus.READY);
     }
 
+    @Transactional
+    public void setTeamBusy(UUID campaignTeamId) {
+        if (campaignTeamId == null) {
+            return;
+        }
+
+        CampaignTeam team = findById(campaignTeamId);
+        if (team.getStatus() == TeamStatus.BUSY) {
+            return;
+        }
+
+        team.setStatus(TeamStatus.BUSY);
+    }
+
     public boolean isLeaderOfTeam(UUID leaderId, UUID teamId) {
         if (leaderId == null || teamId == null) {
             return false;

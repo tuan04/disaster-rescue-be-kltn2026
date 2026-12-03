@@ -25,6 +25,7 @@ import iuh.fit.dispatchservice.entity.TeamLocationLog;
 import iuh.fit.dispatchservice.enums.AssignmentStatus;
 import iuh.fit.dispatchservice.enums.RequestStatus;
 import iuh.fit.dispatchservice.repositories.AssignmentRepository;
+import iuh.fit.dispatchservice.repositories.LocationRepository;
 import iuh.fit.dispatchservice.repositories.TeamLocationLogRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,6 +57,7 @@ import org.locationtech.jts.geom.Point;
 public class AssignmentService {
 
     private final AssignmentRepository assignmentRepository;
+    private final LocationRepository locationRepository;
     private final TeamLocationLogRepository teamLocationLogRepository;
     private final TeamLocationTrackService teamLocationTrackService;
     private final AssignmentMapper assignmentMapper;
@@ -95,12 +97,22 @@ public class AssignmentService {
     }
 
     @Transactional
-    public List<Assignment> assignRescueByTeam(UUID requestId, List<RescueAssignmentRequest> assignmentRequests) {
+    public List<Assignment> assignRescueByTeam(UUID requestId, UUID coordinatorId, List<RescueAssignmentRequest> assignmentRequests) {
+        if (coordinatorId == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Thiếu thông tin người điều phối");
+        }
         if (assignmentRequests == null || assignmentRequests.isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Danh sách phân công cứu hộ không được để trống");
         }
 
         RescueRequest rescueRequest = rescueService.getRescueRequest(requestId);
+
+        MapPoint mapPoint = rescueRequest.getMapPoint();
+        UUID locationId = mapPoint != null ? mapPoint.getLocationId() : null;
+        if (locationId == null || !locationRepository.existsByIdAndUserId(locationId, coordinatorId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN,
+                    "Bạn chỉ được điều phối SOS trong khu vực được phân công");
+        }
 
         List<Assignment> assignmentsToSave = assignmentRequests.stream()
                 .map(req -> Assignment.builder()
@@ -133,6 +145,7 @@ public class AssignmentService {
 
     @Transactional
     public Assignment acceptAssignedRescueByTeam(UUID teamId, UUID requestId, String note) {
+
         if (teamId == null || requestId == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "teamId và requestId không được để trống");
         }
@@ -215,9 +228,12 @@ public class AssignmentService {
         }
 
         assignmentRepository.save(assignment);
+
         applicationEventPublisher.publishEvent(new RescueRejectedEvent(
                 assignment.getId(), requestId, assignment.getCampaignTeamId(),
-                assignment.getAssignedTeamName(), reason == null ? null : reason.trim(), Instant.now()));
+                assignment.getAssignedTeamName(), reason == null ? null : reason.trim(), Instant.now())
+        );
+
         BusinessLog.afterCommit(log, "event=rescue_assignment_rejected service=dispatch-service assignmentId={} rescueRequestId={} teamId={}",
                 assignment.getId(), assignment.getRescueRequest().getId(), assignment.getCampaignTeamId());
     }

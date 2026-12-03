@@ -23,11 +23,6 @@ public interface AssignmentRepository extends JpaRepository<Assignment, UUID> {
             UUID campaignTeamId,
             AssignmentStatus status);
 
-    boolean existsByCampaignTeamIdAndRescueRequestIdAndStatus(
-            UUID campaignTeamId,
-            UUID rescueRequestId,
-            AssignmentStatus status);
-
     Optional<Assignment> findByCampaignTeamIdAndStatus(
             UUID campaignTeamId,
             AssignmentStatus status);

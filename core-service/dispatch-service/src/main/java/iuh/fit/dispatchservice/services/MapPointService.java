@@ -276,7 +276,12 @@ public class MapPointService {
     }
 
     @Transactional
-    public MapPointDetailResponse createHazardReport(CreateHazardReportRequest request, List<MultipartFile> images, UUID reporterId) {
+    public MapPointDetailResponse createHazardReport(
+            CreateHazardReportRequest request,
+            List<MultipartFile> images,
+            UUID reporterId
+    ) {
+        String normalizedPhone = request.getReporterPhone().trim();
         MapPointRequest mapPointRequest = request.resolveMapPoint();
 
         Point point = null;
@@ -286,29 +291,39 @@ public class MapPointService {
             Double lat = mapPointRequest.getLatitude();
             Double lng = mapPointRequest.getLongitude();
 
-            if (lat != null && lng != null) {
+            if (lat != null && lng != null && lat != 0 && lng != 0) {
                 point = geometryFactory.createPoint(new Coordinate(lng, lat));
                 matchedLocationId = locationRepository.findLocationIdContainingCoordinates(lng, lat).orElse(null);
             }
         }
 
+        if (point == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Vui lòng chọn vị trí điểm nguy hiểm hợp lệ");
+        }
+
         List<String> allImageUrls = new ArrayList<>();
         List<MultipartFile> filesToUpload = new ArrayList<>();
         if (images != null && !images.isEmpty()) {
-            filesToUpload.addAll(images);
+            for (MultipartFile file : images) {
+                if (file != null && !file.isEmpty()) {
+                    filesToUpload.add(file);
+                }
+            }
         }
         if (request.getImages() != null && !request.getImages().isEmpty()) {
             for (MultipartFile file : request.getImages()) {
-                if (!filesToUpload.contains(file)) {
+                if (file != null && !file.isEmpty() && !filesToUpload.contains(file)) {
                     filesToUpload.add(file);
                 }
             }
         }
 
-        if (!filesToUpload.isEmpty()) {
-            List<String> uploadedUrls = s3Service.uploadFiles(filesToUpload);
-            allImageUrls.addAll(uploadedUrls);
+        if (filesToUpload.isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Vui lòng đính kèm ít nhất 1 hình ảnh hiện trường");
         }
+
+        List<String> uploadedUrls = s3Service.uploadFiles(filesToUpload);
+        allImageUrls.addAll(uploadedUrls);
 
         MapPoint mapPoint = MapPoint.builder()
                 .pointType(PointType.HAZARD)
@@ -322,6 +337,7 @@ public class MapPointService {
         HazardReport hazardReport = HazardReport.builder()
                 .mapPoint(savedMapPoint)
                 .reporterId(reporterId)
+                .reporterPhone(normalizedPhone)
                 .hazardType(request.getHazardType())
                 .description(request.getDescription())
                 .imageUrls(allImageUrls)

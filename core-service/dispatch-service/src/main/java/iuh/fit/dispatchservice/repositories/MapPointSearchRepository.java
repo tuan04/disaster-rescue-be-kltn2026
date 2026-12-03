@@ -122,6 +122,7 @@ public class MapPointSearchRepository {
                 mp.address,
                 mp.created_at,
                 hr.hazard_type,
+                hr.reporter_phone AS hazard_reporter_phone,
                 hr.description AS hazard_description,
                 hr.code AS hazard_code,
                 hr.image_urls,
@@ -223,6 +224,7 @@ public class MapPointSearchRepository {
                             id,
                             rs.getString("hazard_code"),
                             ht != null ? HazardType.valueOf(ht) : null,
+                            rs.getString("hazard_reporter_phone"),
                             rs.getString("hazard_description"),
                             images,
                             hs != null ? HazardStatus.valueOf(hs) : null

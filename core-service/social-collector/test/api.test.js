@@ -75,3 +75,41 @@ test('Service closes the browser if creating the context fails', async () => {
     await assert.rejects(facebookService.collectPosts(), /Invalid storage state/);
     assert.equal(closeCalls, 1);
 });
+
+test('Collector keeps unreadable times, rejects old posts and returns empty success when all posts are old', async () => {
+    mock.method(console, 'log', () => {});
+    const makeMessage = (id, ageHours) => ({
+        getByText: () => ({ count: async () => 0 }),
+        innerText: async () => `Post ${id}`,
+        evaluate: async () => ageHours === null ? [] : [{
+            kind: 'datetime', value: new Date(Date.now() - ageHours * 3600000).toISOString(),
+        }],
+        locator: () => ({ locator: () => ({ evaluateAll: async () => [`https://www.facebook.com/groups/1/posts/${id}`] }) }),
+    });
+    let messages = [makeMessage(1, 4), makeMessage(2, null), makeMessage(3, 1)];
+    let browserClosed = 0;
+    mock.method(chromium, 'launch', async () => ({
+        newContext: async () => ({ newPage: async () => ({
+            goto: async () => {},
+            locator: () => ({
+                first: () => ({ waitFor: async () => {} }),
+                count: async () => messages.length,
+                nth: index => messages[index],
+            }),
+            evaluate: async () => {},
+            waitForTimeout: async () => {},
+            close: async () => {},
+        }) }),
+        close: async () => { browserClosed++; },
+    }));
+    const recent = await facebookService.collectPosts();
+    assert.ok(recent.length > 0);
+    assert.ok(recent.some(post => post.postId === '3' && post.postedAt && post.postedAtEstimated === false));
+    assert.ok(recent.some(post => post.postId === '2' && post.postedAt === null && post.postedAtEstimated === null));
+    assert.ok(recent.every(post => post.postId !== '1'));
+    messages = [makeMessage(1, 4)];
+    const response = await fetch(`${baseUrl}/api/facebook/posts`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { total: 0, posts: [] });
+    assert.equal(browserClosed, 2);
+});

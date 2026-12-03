@@ -7,8 +7,8 @@ const AUTH_STATE_PATH = path.join(PROJECT_ROOT, '.auth/facebook.json');
 const GROUPS_PATH = path.join(PROJECT_ROOT, 'config/groups.json');
 
 const PORT = 3000;
-const MAX_POSTS_PER_GROUP = 2;
-const MAX_SCROLLS = 30;
+const MAX_POSTS_PER_GROUP = 50;
+const MAX_SCROLLS = 50;
 const CONCURRENCY = 2;
 const POST_MESSAGE_SELECTOR =
     '[data-ad-rendering-role="story_message"], ' +

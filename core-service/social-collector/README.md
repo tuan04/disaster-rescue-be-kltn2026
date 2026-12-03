@@ -53,6 +53,23 @@ Giữ cấu hình hiện tại: cổng 3000, tối đa 2 bài/group, 30 lần cu
 trình duyệt hiển thị khi crawl. Sửa các hằng số trong src/config/facebook.config.js
 để thay đổi giới hạn; sửa config/groups.json để thay danh sách group.
 
+Với bài đọc được thời gian đăng, chỉ lấy bài trong **3 tiếng gần nhất** tại thời
+điểm kiểm tra bài. Bài không đọc được thời gian vẫn được lấy. Giới hạn
+bài/group trong config được tính sau khi lọc thời gian; collector tiếp tục cuộn khi gặp bài
+cũ, vì thứ tự feed không bảo đảm theo thời gian.
+
+- Đọc thời gian từ metadata hoặc nhãn thời gian ở phần đầu bài viết, không lấy
+  thời gian trong nội dung hay bình luận. Không đọc được thời gian thì vẫn lấy,
+  trả `postedAt: null`, `postedAtEstimated: null`, không dùng giờ cào thay giờ đăng.
+- Trả thêm `postedAt` (ISO-8601 UTC) và `postedAtEstimated`. Giá trị estimated
+  là true khi suy ra từ nhãn tương đối như `30 phút`, `2 giờ`, `2h`.
+- Nhãn tương đối được kiểm tra theo giới hạn bảo thủ: `3 giờ` có thể đã gần
+  4 tiếng nên bị bỏ qua; timestamp chính xác đúng 3 tiếng vẫn được nhận.
+- Đọc được bài nhưng không bài nào đạt điều kiện sẽ trả thành công với mảng
+  rỗng. Lỗi truy cập group hoặc không đọc được nội dung vẫn trả lỗi.
+- Mốc 3 tiếng được định nghĩa bởi `MAX_POST_AGE_MS` trong
+  `src/utils/facebook-time.util.js`.
+
 ## Kiểm thử
 
 ```powershell
@@ -60,3 +77,5 @@ npm test
 ```
 
 Các test dùng dữ liệu giả, không gọi Facebook và không cần đăng nhập.
+Test DOM dùng Chromium của Playwright (`npx playwright install chromium`).
+Có thể đặt `TEST_BROWSER_CHANNEL=msedge` để dùng Edge đã cài khi chạy test.

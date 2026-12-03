@@ -9,6 +9,7 @@ const {
     loadGroups,
 } = require('../config/facebook.config');
 const { generatePostId, extractPostId } = require('../utils/facebook-post.util');
+const { inspectPostTime } = require('../utils/facebook-time.util');
 
 // Service giữ toàn bộ nghiệp vụ crawl, không phụ thuộc req/res của Express.
 async function collectGroup(context, groupId) {
@@ -19,6 +20,8 @@ async function collectGroup(context, groupId) {
         `https://www.facebook.com/groups/${groupId}`;
 
     const collectedPosts = new Map();
+    let readablePosts = 0;
+    const timeResults = new Map();
 
     log.info('group_collection_started', { groupId });
 
@@ -121,6 +124,14 @@ async function collectGroup(context, groupId) {
                         continue;
                     }
 
+
+                    readablePosts++;
+                    const { publicationTime, reason } = await inspectPostTime(messageElement, Date.now());
+                    timeResults.set(generatePostId(groupId, cleanText), reason || 'RECENT');
+                    if (reason === 'OUTSIDE_TIME_WINDOW') {
+                        log.debug('post_time_filter_skipped', { groupId, reason });
+                        continue;
+                    }
 
                     // ==================================================
                     // TÌM CONTAINER CHỨA LINKS
@@ -228,6 +239,8 @@ async function collectGroup(context, groupId) {
 
                         isGeneratedPostId,
 
+                        ...(publicationTime || { postedAt: null, postedAtEstimated: null }),
+
                         content:
                             cleanText,
 
@@ -307,7 +320,7 @@ async function collectGroup(context, groupId) {
         }
 
         // Không báo thành công với mảng rỗng khi các bài đều không đọc được.
-        if (collectedPosts.size === 0) {
+        if (readablePosts === 0) {
             throw new Error(
                 `[${groupId}] Không đọc được nội dung bài viết nào; kiểm tra log lỗi từng bài.`
             );
@@ -335,7 +348,13 @@ async function collectGroup(context, groupId) {
         );
 
 
-    log.info('group_collection_completed', { groupId, count: posts.length });
+    const timeCounts = { recent: 0, timeUnreadable: 0, outsideTimeWindow: 0 };
+    for (const result of timeResults.values()) {
+        if (result === 'RECENT') timeCounts.recent++;
+        else if (result === 'TIME_UNREADABLE') timeCounts.timeUnreadable++;
+        else timeCounts.outsideTimeWindow++;
+    }
+    log.info('group_collection_completed', { groupId, count: posts.length, ...timeCounts });
 
 
     return posts;

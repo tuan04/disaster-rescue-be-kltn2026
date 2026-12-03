@@ -4,6 +4,7 @@ import iuh.fit.common.response.ApiResponse;
 import iuh.fit.resourcemanagementservice.dtos.request.CreateCampaignWarehouseInventoryRequest;
 import iuh.fit.resourcemanagementservice.dtos.request.UpdateCampaignWarehouseInventoryRequest;
 import iuh.fit.resourcemanagementservice.dtos.response.CampaignWarehouseInventoryResponse;
+import iuh.fit.resourcemanagementservice.security.RequireRoles;
 import iuh.fit.resourcemanagementservice.services.CampaignWarehouseInventoryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +35,7 @@ public class WarehouseInventoryController {
     /**
      * API Nhập danh sách vật phẩm vào kho chiến dịch (hỗ trợ cộng dồn tự động)
      */
+    @RequireRoles({"ADMIN", "COORDINATOR"})
     @PostMapping
     public ResponseEntity<ApiResponse<List<CampaignWarehouseInventoryResponse>>> createInventories(
             @Valid @RequestBody CreateCampaignWarehouseInventoryRequest request
@@ -45,6 +47,7 @@ public class WarehouseInventoryController {
     /**
      * API Cập nhật thông tin tồn kho hàng loạt
      */
+    @RequireRoles({"ADMIN", "COORDINATOR"})
     @PatchMapping
     public ResponseEntity<ApiResponse<List<CampaignWarehouseInventoryResponse>>> updateInventories(
             @Valid @RequestBody List<UpdateCampaignWarehouseInventoryRequest> requests
@@ -56,6 +59,7 @@ public class WarehouseInventoryController {
     /**
      * API Xóa mềm tồn kho (isDeleted = true)
      */
+    @RequireRoles({"ADMIN", "COORDINATOR"})
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteInventory(
             @PathVariable("id") UUID id

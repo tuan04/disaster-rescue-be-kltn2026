@@ -13,6 +13,7 @@ import iuh.fit.resourcemanagementservice.dtos.request.UpdateTeamStatusRequest;
 import iuh.fit.resourcemanagementservice.dtos.response.TeamResponse;
 import iuh.fit.resourcemanagementservice.dtos.response.TeamSummaryResponse;
 import iuh.fit.resourcemanagementservice.entity.CampaignTeam;
+import iuh.fit.resourcemanagementservice.security.RequireRoles;
 import iuh.fit.resourcemanagementservice.services.CampaignTeamService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,7 @@ public class CampaignTeamController {
 
     private final CampaignTeamService campaignTeamService;
 
+    @RequireRoles({"RESCUER", "LEADER", "ADMIN", "COORDINATOR"})
     @PostMapping
     public ResponseEntity<ApiResponse<TeamResponse>> createTeamByLeader(
             @Valid @RequestBody CreateTeamByLeaderRequest request,
@@ -46,6 +48,7 @@ public class CampaignTeamController {
                 .body(ApiResponse.success(response, "Đã gửi yêu cầu thành lập đội"));
     }
 
+    @RequireRoles({"ADMIN", "COORDINATOR"})
     @PostMapping("/admin")
     public ResponseEntity<ApiResponse<TeamResponse>> createTeamByAdmin(
             @Valid @RequestBody CreateTeamByAdminRequest request,
@@ -57,6 +60,7 @@ public class CampaignTeamController {
                 .body(ApiResponse.success(response, "Tạo đội cứu hộ thành công"));
     }
 
+    @RequireRoles({"ADMIN", "COORDINATOR"})
     @PostMapping("/{id}/approve")
     public ResponseEntity<ApiResponse<TeamResponse>> approveTeam(
             @PathVariable("id") UUID id,
@@ -65,6 +69,7 @@ public class CampaignTeamController {
         return ResponseEntity.ok(ApiResponse.success(response, "Duyệt yêu cầu thành lập đội thành công"));
     }
 
+    @RequireRoles({"ADMIN", "COORDINATOR"})
     @PostMapping("/{id}/reject")
     public ResponseEntity<ApiResponse<TeamResponse>> rejectTeam(
             @PathVariable("id") UUID id,
@@ -88,6 +93,7 @@ public class CampaignTeamController {
     /**
      * API Lấy danh sách Đội cứu hộ (phân trang, lọc theo chiến dịch, trạng thái duyệt, trạng thái hoạt động, tìm kiếm)
      */
+    @RequireRoles
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<TeamSummaryResponse>>> getTeams(
             @RequestParam(required = false) UUID campaignId,
@@ -102,6 +108,7 @@ public class CampaignTeamController {
     /**
      * API Lấy thông tin đội cứu hộ đang hoạt động của người dùng hiện tại (Đội trưởng hoặc Cứu hộ viên)
      */
+    @RequireRoles
     @GetMapping("/my-active")
     public ResponseEntity<ApiResponse<TeamResponse>> getMyActiveTeam(
             @RequestHeader(value = "X-User-Id", required = false) UUID userId) {
@@ -122,6 +129,7 @@ public class CampaignTeamController {
     /**
      * API "Off team" (Giải tán / Kết thúc đợt cứu trợ của Đội cứu hộ)
      */
+    @RequireRoles({"LEADER", "RESCUER", "ADMIN", "COORDINATOR"})
     @PostMapping("/{id}/disband")
     public ResponseEntity<ApiResponse<TeamResponse>> disbandTeam(
             @PathVariable("id") UUID id,
@@ -133,6 +141,7 @@ public class CampaignTeamController {
     /**
      * API Cập nhật Đội Cứu hộ (Update Campaign Team)
      */
+    @RequireRoles({"LEADER", "RESCUER", "ADMIN", "COORDINATOR"})
     @PatchMapping("/{id}")
     public ResponseEntity<ApiResponse<TeamResponse>> updateCampaignTeam(
             @PathVariable("id") UUID id,
@@ -141,6 +150,7 @@ public class CampaignTeamController {
         return ResponseEntity.ok(ApiResponse.success(response, "Cập nhật thông tin đội cứu hộ thành công"));
     }
 
+    @RequireRoles({"LEADER", "RESCUER", "ADMIN", "COORDINATOR"})
     @PatchMapping("/{id}/leader")
     public ResponseEntity<ApiResponse<TeamResponse>> transferLeadership(
             @PathVariable("id") UUID id,
@@ -150,6 +160,7 @@ public class CampaignTeamController {
         return ResponseEntity.ok(ApiResponse.success(response, "Chuyển giao vai trò Đội trưởng thành công"));
     }
 
+    @RequireRoles({"LEADER", "RESCUER", "ADMIN", "COORDINATOR"})
     @PatchMapping("/{id}/status")
     public ResponseEntity<ApiResponse<TeamResponse>> updateTeamStatus(
             @PathVariable("id") UUID id,
@@ -159,6 +170,7 @@ public class CampaignTeamController {
         return ResponseEntity.ok(ApiResponse.success(response, "Cập nhật trạng thái đội cứu hộ thành công"));
     }
 
+    @RequireRoles({"LEADER", "RESCUER"})
     @PostMapping("/location")
     public ResponseEntity<ApiResponse<Void>> updateLocation(
             @Valid @RequestBody TeamLocationRequest request,
@@ -181,6 +193,7 @@ public class CampaignTeamController {
         return ResponseEntity.ok(ApiResponse.success(locations, "Lấy danh sách vị trí đội cứu hộ thành công"));
     }
 
+    @RequireRoles({"ADMIN", "COORDINATOR"})
     @GetMapping("/nearby")
     public ResponseEntity<ApiResponse<List<CampaignTeam>>> getAllTeamLocationsNearBy(
             @RequestParam(name = "latitude", required = true) Double latitude,

@@ -202,10 +202,13 @@ public class AssignmentService {
     }
 
     @Transactional
-    public Assignment acceptAssignedRescueByTeam(UUID teamId, UUID requestId, String note) {
+    public Assignment acceptAssignedRescueByTeam(UUID teamId, UUID requestId, UUID leaderId, String note) {
         if (teamId == null || requestId == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "teamId và requestId không được để trống");
         }
+
+        // Xác minh người gọi là đội trưởng của teamId TRƯỚC khi khóa dòng RescueRequest
+        validateLeaderOfTeam(leaderId, teamId);
 
         RescueRequest rescueRequest = rescueService.getRescueRequestForUpdate(requestId);
         if (rescueRequest.getStatus() != RequestStatus.PENDING) {
@@ -263,10 +266,12 @@ public class AssignmentService {
     }
 
     @Transactional
-    public void rejectAssignedRescueByTeam(UUID teamId, UUID requestId, String reason) {
+    public void rejectAssignedRescueByTeam(UUID teamId, UUID requestId, UUID leaderId, String reason) {
         if (teamId == null || requestId == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "teamId và requestId không được để trống");
         }
+
+        validateLeaderOfTeam(leaderId, teamId);
 
         Assignment assignment = assignmentRepository.findByCampaignTeamIdAndRescueRequestId(teamId, requestId, AssignmentStatus.ASSIGNED)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
@@ -332,12 +337,16 @@ public class AssignmentService {
                 .toList();
     }
 
-    private void validateLeaderOwnsAssignment(Assignment assignment, UUID leaderId) {
+    private void validateLeaderOfTeam(UUID leaderId, UUID teamId) {
+        if (leaderId == null || teamId == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Không xác định được danh tính đội trưởng");
+        }
         boolean isLeader;
         try {
-            isLeader = resourceTeamGrpcClient.isLeaderOfTeam(leaderId, assignment.getCampaignTeamId());
+            isLeader = resourceTeamGrpcClient.isLeaderOfTeam(leaderId, teamId);
         } catch (Exception e) {
-            log.error("event=leader_verification_failed service=dispatch-service userId={} errorType={}", leaderId, e.getClass().getSimpleName());
+            log.error("event=leader_verification_failed service=dispatch-service userId={} teamId={} errorType={}",
+                    leaderId, teamId, e.getClass().getSimpleName());
             throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, "Không thể xác thực thông tin đội cứu hộ");
         }
 
@@ -345,6 +354,10 @@ public class AssignmentService {
             throw new BusinessException(ErrorCode.FORBIDDEN,
                     "Bạn không phải là trưởng đội của đội cứu hộ được phân công nhiệm vụ này");
         }
+    }
+
+    private void validateLeaderOwnsAssignment(Assignment assignment, UUID leaderId) {
+        validateLeaderOfTeam(leaderId, assignment.getCampaignTeamId());
     }
 
     @Transactional

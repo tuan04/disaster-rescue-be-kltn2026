@@ -1,5 +1,7 @@
 package iuh.fit.dispatchservice.controllers;
 
+import iuh.fit.common.exception.BusinessException;
+import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.common.response.ApiResponse;
 import iuh.fit.common.response.PageResponse;
 import iuh.fit.dispatchservice.dtos.request.CancelAssignmentRequest;
@@ -16,6 +18,8 @@ import iuh.fit.dispatchservice.services.AssignmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,11 +32,26 @@ public class AssignmentController {
 
     private final AssignmentService assignmentService;
 
+    private UUID resolveUserId(Jwt jwt, UUID headerUserId) {
+        if (jwt != null) {
+            String claimId = jwt.getClaimAsString("id");
+            if (claimId != null && !claimId.isBlank()) {
+                return UUID.fromString(claimId);
+            }
+        }
+        if (headerUserId != null) {
+            return headerUserId;
+        }
+        throw new BusinessException(ErrorCode.UNAUTHORIZED, "Không xác định được danh tính người dùng");
+    }
+
     @PostMapping("/rescue-requests/{requestId}/accept")
     public ResponseEntity<ApiResponse<AssignmentResponse>> acceptRescueByLeader(
             @PathVariable UUID requestId,
-            @RequestParam UUID leaderId,
-            @RequestParam String note) {
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = "X-User-Id", required = false) UUID headerUserId,
+            @RequestParam(required = false, defaultValue = "") String note) {
+        UUID leaderId = resolveUserId(jwt, headerUserId);
         Assignment assignment = assignmentService.acceptRescueByLeader(
                 requestId,
                 leaderId,
@@ -63,10 +82,14 @@ public class AssignmentController {
     public ResponseEntity<ApiResponse<AssignmentResponse>> acceptAssignedRescue(
             @PathVariable UUID teamId,
             @PathVariable UUID requestId,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = "X-User-Id", required = false) UUID headerUserId,
             @RequestParam(required = false) String note) {
+        UUID leaderId = resolveUserId(jwt, headerUserId);
         Assignment assignment = assignmentService.acceptAssignedRescueByTeam(
                 teamId,
                 requestId,
+                leaderId,
                 note
         );
         return ResponseEntity.ok(ApiResponse.success(AssignmentResponse.fromEntity(assignment), "Tiếp nhận nhiệm vụ cứu hộ thành công"));
@@ -76,10 +99,14 @@ public class AssignmentController {
     public ResponseEntity<ApiResponse<Void>> rejectAssignedRescue(
             @PathVariable UUID teamId,
             @PathVariable UUID requestId,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = "X-User-Id", required = false) UUID headerUserId,
             @RequestParam(required = false) String reason) {
+        UUID leaderId = resolveUserId(jwt, headerUserId);
         assignmentService.rejectAssignedRescueByTeam(
                 teamId,
                 requestId,
+                leaderId,
                 reason);
         return ResponseEntity.ok(ApiResponse.success(null, "Từ chối nhiệm vụ cứu hộ thành công"));
     }
@@ -108,7 +135,9 @@ public class AssignmentController {
     @PostMapping("/{assignmentId}/complete")
     public ResponseEntity<Void> complete(
             @PathVariable UUID assignmentId,
-            @RequestHeader(value = "X-User-Id") UUID leaderId) {
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = "X-User-Id", required = false) UUID headerUserId) {
+        UUID leaderId = resolveUserId(jwt, headerUserId);
         assignmentService.complete(assignmentId, leaderId);
         return ResponseEntity.noContent().build();
     }
@@ -116,8 +145,10 @@ public class AssignmentController {
     @PostMapping("/{assignmentId}/cancel")
     public ResponseEntity<Void> cancel(
             @PathVariable UUID assignmentId,
-            @RequestHeader(value = "X-User-Id") UUID leaderId,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = "X-User-Id", required = false) UUID headerUserId,
             @Valid @RequestBody CancelAssignmentRequest request) {
+        UUID leaderId = resolveUserId(jwt, headerUserId);
         assignmentService.cancel(assignmentId, leaderId, request.reason());
         return ResponseEntity.noContent().build();
     }

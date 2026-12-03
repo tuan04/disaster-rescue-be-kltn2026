@@ -5,6 +5,7 @@ import iuh.fit.common.response.PageResponse;
 import iuh.fit.resourcemanagementservice.dtos.request.CreateCampaignRequest;
 import iuh.fit.resourcemanagementservice.dtos.request.UpdateCampaignRequest;
 import iuh.fit.resourcemanagementservice.dtos.response.CampaignResponse;
+import iuh.fit.resourcemanagementservice.security.RequireRoles;
 import iuh.fit.resourcemanagementservice.services.CampaignService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ public class CampaignController {
 
     private final CampaignService campaignService;
 
+    @RequireRoles
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<CampaignResponse>>> getCampaigns(
             @RequestParam(value = "keyword", required = false) String keyword,
@@ -35,6 +37,7 @@ public class CampaignController {
     /**
      * API Tạo mới Chiến dịch (Create Campaign)
      */
+    @RequireRoles({"ADMIN", "COORDINATOR"})
     @PostMapping
     public ResponseEntity<ApiResponse<CampaignResponse>> createCampaign(
             @Valid @RequestBody CreateCampaignRequest request
@@ -47,6 +50,7 @@ public class CampaignController {
     /**
      * API Cập nhật Chiến dịch (Update Campaign)
      */
+    @RequireRoles({"ADMIN", "COORDINATOR"})
     @PatchMapping("/{id}")
     public ResponseEntity<ApiResponse<CampaignResponse>> updateCampaign(
             @PathVariable("id") UUID id,

@@ -29,11 +29,15 @@ public interface UserService {
 
     PageResponse<UserListResponse> getAllUsersPage(UserFilterRequest request, Pageable pageable);
 
-    AdminUserResponse createUserByAdmin(AdminUserRequest request);
+    AdminUserResponse createUserByAdmin(
+            AdminUserRequest request,
+            MultipartFile avatar
+    );
 
     AdminUserResponse updateUser(
             UUID userId,
-            AdminUserRequest request
+            AdminUserRequest request,
+            MultipartFile avatar
     );
 
 

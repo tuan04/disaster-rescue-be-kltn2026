@@ -71,24 +71,54 @@ public class UserController {
     }
 
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<AdminUserResponse>> createUser(
             @Validated @RequestBody AdminUserRequest request
     ) {
         AdminUserResponse response =
-                userService.createUserByAdmin(request);
+                userService.createUserByAdmin(request, null);
 
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 
-    @PatchMapping("/{userId}")
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<AdminUserResponse>> createUserMultipart(
+            @Validated @RequestPart("data") AdminUserRequest request,
+            @RequestPart(value = "avatar", required = false) MultipartFile avatar
+    ) {
+        AdminUserResponse response =
+                userService.createUserByAdmin(request, avatar);
+
+        return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @PatchMapping(
+            value = "/{userId}",
+            consumes = MediaType.APPLICATION_JSON_VALUE
+    )
     public ResponseEntity<ApiResponse<AdminUserResponse>> updateUser(
             @PathVariable("userId") UUID userId,
             @Valid @RequestBody AdminUserRequest request
     ) {
         return ResponseEntity.ok(
                 ApiResponse.success(
-                        userService.updateUser(userId, request)
+                        userService.updateUser(userId, request, null)
+                )
+        );
+    }
+
+    @PatchMapping(
+            value = "/{userId}",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ResponseEntity<ApiResponse<AdminUserResponse>> updateUserMultipart(
+            @PathVariable("userId") UUID userId,
+            @Valid @RequestPart("data") AdminUserRequest request,
+            @RequestPart(value = "avatar", required = false) MultipartFile avatar
+    ) {
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        userService.updateUser(userId, request, avatar)
                 )
         );
     }

@@ -60,7 +60,7 @@ services:
       - eureka-server
       - config-service
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     env_file:
       - /opt/kltn/env/api-gateway.env
     environment:
@@ -69,10 +69,14 @@ services:
       EUREKA_URL: http://eureka-server:8761/eureka/
       EUREKA_INSTANCE_IP_ADDRESS: ${EC2_HOST_IP}
       JAVA_TOOL_OPTIONS: ${JAVA_OPTS_GATEWAY:--Xms128m -Xmx384m}
+      GATEWAY_TRUSTED_PROXY_IPS: ${CADDY_PROXY_IP:-172.30.250.2}
+      SERVER_FORWARD_HEADERS_STRATEGY: none
     volumes:
       - /opt/kltn/keys:/app/keys:ro
     networks:
-      - platform_net
+      platform_net: {}
+      proxy_net:
+        ipv4_address: ${GATEWAY_PROXY_IP:-172.30.250.3}
 
   caddy:
     image: caddy:2-alpine
@@ -99,7 +103,8 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     networks:
-      - platform_net
+      proxy_net:
+        ipv4_address: ${CADDY_PROXY_IP:-172.30.250.2}
 
 volumes:
   caddy_data:
@@ -108,3 +113,8 @@ volumes:
 networks:
   platform_net:
     driver: bridge
+  proxy_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${PROXY_SUBNET:-172.30.250.0/29}

@@ -4,12 +4,18 @@
 		#nén dữ liệu
 		encode zstd gzip
 
-		reverse_proxy api-gateway:8000
+		reverse_proxy api-gateway:8000 {
+			# Caddy is the public ingress; overwrite client-supplied IP headers.
+			header_up X-Real-IP {remote_host}
+		}
 	}
 
 	# WebSocket STOMP (Caddy tự động nâng cấp wss://)
 	handle /ws* {
-		reverse_proxy api-gateway:8000
+		reverse_proxy api-gateway:8000 {
+			# Caddy is the public ingress; overwrite client-supplied IP headers.
+			header_up X-Real-IP {remote_host}
+		}
 	}
 
 	# Web Admin (React + Vite static build)

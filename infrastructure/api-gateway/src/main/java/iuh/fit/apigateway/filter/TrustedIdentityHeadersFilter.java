@@ -1,5 +1,6 @@
 package iuh.fit.apigateway.filter;
 
+import iuh.fit.apigateway.support.ClientIpResolver;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
@@ -12,12 +13,17 @@ import reactor.core.publisher.Mono;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
-import java.net.InetSocketAddress;
 import java.util.UUID;
 
 @Component
 public class TrustedIdentityHeadersFilter implements GlobalFilter, Ordered {
     private static final String HEADER_CLIENT_IP = "X-Client-Ip";
+
+    private final ClientIpResolver clientIpResolver;
+
+    public TrustedIdentityHeadersFilter(ClientIpResolver clientIpResolver) {
+        this.clientIpResolver = clientIpResolver;
+    }
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
@@ -75,44 +81,7 @@ public class TrustedIdentityHeadersFilter implements GlobalFilter, Ordered {
     }
 
     private String resolveVerifiedPublicClientIp(ServerHttpRequest request) {
-        InetSocketAddress remoteSocket = request.getRemoteAddress();
-        if (remoteSocket == null || remoteSocket.getAddress() == null) {
-            return null;
-        }
-
-        InetAddress remoteAddress = remoteSocket.getAddress();
-        String candidate = remoteAddress.getHostAddress();
-
-        // Chỉ đọc header chuyển tiếp khi kết nối trực tiếp đến từ proxy/nội bộ tin cậy.
-        if (isTrustedProxy(remoteAddress)) {
-            String forwarded = extractForwardedIp(request);
-            if (forwarded != null) {
-                candidate = forwarded;
-            }
-        }
-
-        return normalizePublicIp(candidate);
-    }
-
-    private boolean isTrustedProxy(InetAddress address) {
-        return address.isLoopbackAddress() || address.isSiteLocalAddress() || address.isLinkLocalAddress();
-    }
-
-    private String extractForwardedIp(ServerHttpRequest request) {
-        // Ưu tiên X-Real-IP do Nginx ghi đè cứng từ $remote_addr, tránh client giả mạo đầu X-Forwarded-For.
-        String realIp = request.getHeaders().getFirst("X-Real-IP");
-        if (realIp != null && !realIp.isBlank()) {
-            return realIp.trim();
-        }
-        String forwardedFor = request.getHeaders().getFirst("X-Forwarded-For");
-        if (forwardedFor != null && !forwardedFor.isBlank()) {
-            String[] parts = forwardedFor.split(",");
-            String rightmost = parts[parts.length - 1].trim();
-            if (!rightmost.isBlank()) {
-                return rightmost;
-            }
-        }
-        return null;
+        return normalizePublicIp(clientIpResolver.resolve(request));
     }
 
     private String normalizePublicIp(String rawIp) {

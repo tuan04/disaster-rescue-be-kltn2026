@@ -62,10 +62,12 @@ public class AssignmentController {
     @PostMapping("/rescue-requests/{requestId}/assign")
     public ResponseEntity<ApiResponse<List<AssignmentResponse>>> assignRescueByLeader(
             @PathVariable UUID requestId,
+            @RequestHeader(value = "X-User-Id") UUID coordinatorId,
             @RequestBody @Valid List<RescueAssignmentRequest> assignmentRequests
     ) {
         List<Assignment> assignments = assignmentService.assignRescueByTeam(
                 requestId,
+                coordinatorId,
                 assignmentRequests
         );
         return ResponseEntity.ok(ApiResponse.success(assignments.stream().map(AssignmentResponse::fromEntity).toList()));

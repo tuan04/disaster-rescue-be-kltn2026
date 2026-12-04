@@ -25,6 +25,7 @@ import iuh.fit.dispatchservice.entity.TeamLocationLog;
 import iuh.fit.dispatchservice.enums.AssignmentStatus;
 import iuh.fit.dispatchservice.enums.RequestStatus;
 import iuh.fit.dispatchservice.repositories.AssignmentRepository;
+import iuh.fit.dispatchservice.repositories.LocationRepository;
 import iuh.fit.dispatchservice.repositories.TeamLocationLogRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,6 +57,7 @@ import org.locationtech.jts.geom.Point;
 public class AssignmentService {
 
     private final AssignmentRepository assignmentRepository;
+    private final LocationRepository locationRepository;
     private final TeamLocationLogRepository teamLocationLogRepository;
     private final TeamLocationTrackService teamLocationTrackService;
     private final AssignmentMapper assignmentMapper;
@@ -147,7 +149,10 @@ public class AssignmentService {
     }
 
     @Transactional
-    public List<Assignment> assignRescueByTeam(UUID requestId, List<RescueAssignmentRequest> assignmentRequests) {
+    public List<Assignment> assignRescueByTeam(UUID requestId, UUID coordinatorId, List<RescueAssignmentRequest> assignmentRequests) {
+        if (coordinatorId == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Thiếu thông tin người điều phối");
+        }
         if (assignmentRequests == null || assignmentRequests.isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Danh sách phân công cứu hộ không được để trống");
         }
@@ -158,6 +163,13 @@ public class AssignmentService {
                     "Chỉ có thể phân công cho yêu cầu cứu hộ đang chờ tiếp nhận");
         }
 
+        MapPoint mapPoint = rescueRequest.getMapPoint();
+        UUID locationId = mapPoint != null ? mapPoint.getLocationId() : null;
+        if (locationId == null || !locationRepository.existsByIdAndUserId(locationId, coordinatorId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN,
+                    "Bạn chỉ được điều phối SOS trong khu vực được phân công");
+        }
+
         java.util.Set<UUID> alreadyAssignedTeamIds = assignmentRepository
                 .findAllByRescueRequestIdAndStatus(requestId, AssignmentStatus.ASSIGNED)
                 .stream()
@@ -165,6 +177,7 @@ public class AssignmentService {
                 .collect(java.util.stream.Collectors.toSet());
 
         java.util.Set<UUID> seenTeamIds = new java.util.LinkedHashSet<>();
+        
         List<Assignment> assignmentsToSave = assignmentRequests.stream()
                 .filter(req -> req.campaignTeamId() != null && seenTeamIds.add(req.campaignTeamId()))
                 .filter(req -> !alreadyAssignedTeamIds.contains(req.campaignTeamId()))
@@ -296,9 +309,12 @@ public class AssignmentService {
         }
 
         assignmentRepository.save(assignment);
+
         applicationEventPublisher.publishEvent(new RescueRejectedEvent(
                 assignment.getId(), requestId, assignment.getCampaignTeamId(),
-                assignment.getAssignedTeamName(), reason == null ? null : reason.trim(), Instant.now()));
+                assignment.getAssignedTeamName(), reason == null ? null : reason.trim(), Instant.now())
+        );
+
         BusinessLog.afterCommit(log, "event=rescue_assignment_rejected service=dispatch-service assignmentId={} rescueRequestId={} teamId={}",
                 assignment.getId(), assignment.getRescueRequest().getId(), assignment.getCampaignTeamId());
     }
@@ -379,11 +395,17 @@ public class AssignmentService {
         }
 
         assignment.setStatus(AssignmentStatus.COMPLETED);
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
         assignment.setCompletedAt(now);
 
+<<<<<<< HEAD
+        RescueRequest rescueRequest = assignment.getRescueRequest();
+        if (rescueRequest.getStatus() != RequestStatus.COMPLETED || rescueRequest.getCompleteAt() == null) {
+            rescueRequest.setCompleteAt(now);
+        }
+=======
+>>>>>>> main
         rescueRequest.setStatus(RequestStatus.COMPLETED);
-        rescueRequest.setCompleteAt(now);
 
         RescueCompletedEvent event = new RescueCompletedEvent(
                 assignment.getId(),

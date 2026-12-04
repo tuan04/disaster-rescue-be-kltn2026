@@ -52,12 +52,12 @@ public class DashboardStatisticsController {
     ) {
         LocalDate selectedDate = date != null
                 ? date
-                : LocalDate.now();
+                : LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
 
         return ResponseEntity.ok(
                 ApiResponse.success(
                         dashboardStatisticsService
-                                .countCompletedRequestsCreatedOn(selectedDate)
+                                .countCompletedRequestsOn(selectedDate)
                 )
         );
     }

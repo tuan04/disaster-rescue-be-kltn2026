@@ -255,6 +255,10 @@ public class RescueService {
             existingRequest.setContent(updateSOSRequest.getContent());
         }
         if (updateSOSRequest.getStatus() != null) {
+            if (updateSOSRequest.getStatus() == RequestStatus.COMPLETED
+                    && (existingRequest.getStatus() != RequestStatus.COMPLETED || existingRequest.getCompleteAt() == null)) {
+                existingRequest.setCompleteAt(java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")));
+            }
             existingRequest.setStatus(updateSOSRequest.getStatus());
             if (updateSOSRequest.getStatus() == RequestStatus.SAFE) {
                 LocalDateTime now = LocalDateTime.now();

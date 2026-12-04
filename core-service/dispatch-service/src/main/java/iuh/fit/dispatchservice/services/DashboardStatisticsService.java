@@ -59,11 +59,15 @@ public class DashboardStatisticsService {
         return new DashboardCountResponse(count);
     }
 
-    public DashboardCountResponse countCompletedRequestsCreatedOn(
+    public DashboardCountResponse countCompletedRequestsOn(
             LocalDate date
     ) {
+        if (date == null || date.getYear() < 1 || date.getYear() > 9998) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "Năm thống kê phải nằm trong khoảng 1 đến 9998");
+        }
         long count = rescueRequestRepository
-                .countByStatusAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
+                .countByStatusAndCompleteAtGreaterThanEqualAndCompleteAtLessThan(
                         RequestStatus.COMPLETED,
                         date.atStartOfDay(),
                         date.plusDays(1).atStartOfDay()

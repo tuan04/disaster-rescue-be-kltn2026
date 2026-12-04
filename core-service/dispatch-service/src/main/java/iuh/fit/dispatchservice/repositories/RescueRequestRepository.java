@@ -74,9 +74,9 @@ public interface RescueRequestRepository extends JpaRepository<RescueRequest, UU
 
 
 
-    // 3. Gửi trong ngày được chọn và hiện đã COMPLETED.
+    // 3. Hoàn thành trong ngày được chọn, mỗi yêu cầu chỉ đếm một lần.
    // Khoảng thời gian: [đầu ngày, đầu ngày tiếp theo).
-    long countByStatusAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
+    long countByStatusAndCompleteAtGreaterThanEqualAndCompleteAtLessThan(
             RequestStatus status,
             LocalDateTime from,
             LocalDateTime to

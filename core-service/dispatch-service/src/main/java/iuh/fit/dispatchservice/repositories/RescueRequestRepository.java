@@ -29,6 +29,31 @@ public interface RescueRequestRepository extends JpaRepository<RescueRequest, UU
     @Query("SELECT r FROM RescueRequest r WHERE r.id = :id")
     Optional<RescueRequest> findByIdForUpdate(@Param("id") UUID id);
 
+    /**
+     * Tìm ca SOS đang mở (PENDING hoặc ACCEPTED) có cùng số điện thoại và nằm trong bán kính PostGIS
+     */
+    @Query(value = """
+            SELECT rr.*
+            FROM rescue_requests rr
+            JOIN map_points mp ON mp.id = rr.id
+            WHERE rr.reporter_phone = :reporterPhone
+              AND rr.status IN ('PENDING', 'ACCEPTED')
+              AND ST_DWithin(
+                    mp.location::geography,
+                    ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography,
+                    :radiusMeters
+                  )
+            ORDER BY rr.created_at DESC
+            LIMIT 1
+            FOR UPDATE OF rr
+            """, nativeQuery = true)
+    Optional<RescueRequest> findActiveDuplicateForUpdate(
+            @Param("reporterPhone") String reporterPhone,
+            @Param("longitude") double longitude,
+            @Param("latitude") double latitude,
+            @Param("radiusMeters") double radiusMeters
+    );
+
     @Override
     @NonNull
     @EntityGraph(attributePaths = {"mapPoint"})

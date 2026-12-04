@@ -1,6 +1,7 @@
 package iuh.fit.dispatchservice.kafka.consumer;
 
 import iuh.fit.common.kafka.dto.SOSRequest;
+import iuh.fit.dispatchservice.enums.RequestSource;
 import iuh.fit.dispatchservice.services.RescueService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,6 +17,6 @@ public class SmsEventListener {
     @KafkaListener(topics = "sms-sos-topic")
     public void handleSmsEvent(SOSRequest event) {
         log.info("event=sms_sos_received service=dispatch-service");
-        rescueService.createSOSRequest(event, null);
+        rescueService.createSOSRequest(event, null, RequestSource.SMS);
     }
 }

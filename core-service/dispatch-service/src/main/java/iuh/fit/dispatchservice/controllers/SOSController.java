@@ -6,6 +6,7 @@ import iuh.fit.common.kafka.dto.SOSResponse;
 import iuh.fit.common.response.ApiResponse;
 import iuh.fit.dispatchservice.dtos.request.UpdateSOSRequest;
 import iuh.fit.dispatchservice.dtos.response.RescueRequestListResponse;
+import iuh.fit.dispatchservice.enums.RequestSource;
 import iuh.fit.dispatchservice.enums.RequestStatus;
 import iuh.fit.dispatchservice.services.RescueService;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +34,7 @@ public class SOSController {
         UUID userId = jwt == null
                 ? null
                 : UUID.fromString(jwt.getClaimAsString("id"));
-        SOSResponse sosResponse = rescueService.createSOSRequest(sosRequest, userId);
+        SOSResponse sosResponse = rescueService.createSOSRequest(sosRequest, userId, RequestSource.APP);
         return ResponseEntity.ok(ApiResponse.success(sosResponse));
     }
 

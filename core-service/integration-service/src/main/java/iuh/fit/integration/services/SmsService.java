@@ -3,6 +3,7 @@ package iuh.fit.integration.services;
 import iuh.fit.common.exception.BusinessException;
 import iuh.fit.common.exception.ErrorCode;
 import iuh.fit.common.kafka.dto.SOSRequest;
+import iuh.fit.common.utils.PhoneUtils;
 import iuh.fit.integration.dtos.response.SMSRequest;
 import iuh.fit.integration.kafka.producer.SmsEventProducer;
 import lombok.RequiredArgsConstructor;
@@ -46,7 +47,7 @@ public class SmsService {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "Tọa độ nằm ngoài phạm vi địa lý hợp lệ");
         }
 
-        String reporterPhone = normalizePhone(smsRequest.senderPhone());
+        String reporterPhone = PhoneUtils.normalize(smsRequest.senderPhone());
         String content = parts[parts.length - 3].trim();
 
         SOSRequest smsEvent = SOSRequest.builder()
@@ -58,16 +59,5 @@ public class SmsService {
         smsEventProducer.publishSmsEvent(smsEvent);
 
         log.info("event=sms_sos_publish_requested service=integration-service");
-    }
-
-    private String normalizePhone(String phone) {
-        if (phone == null) return null;
-        String cleaned = phone.trim().replaceAll("[^0-9+]", "");
-        if (cleaned.startsWith("+84")) {
-            cleaned = "0" + cleaned.substring(3);
-        } else if (cleaned.startsWith("84") && cleaned.length() == 11) {
-            cleaned = "0" + cleaned.substring(2);
-        }
-        return cleaned;
     }
 }

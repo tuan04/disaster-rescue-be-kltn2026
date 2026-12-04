@@ -3,6 +3,7 @@ package iuh.fit.resourcemanagementservice.controllers;
 import iuh.fit.common.response.ApiResponse;
 import iuh.fit.resourcemanagementservice.dtos.request.AllocateInventoryRequest;
 import iuh.fit.resourcemanagementservice.dtos.response.TeamMobileInventoryResponse;
+import iuh.fit.resourcemanagementservice.security.RequireRoles;
 import iuh.fit.resourcemanagementservice.services.InventoryAllocationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ public class InventoryAllocationController {
     /**
      * API Cấp phát vật tư từ Kho cứu trợ cho Đội cứu hộ
      */
+    @RequireRoles({"ADMIN", "COORDINATOR"})
     @PostMapping("/allocate")
     public ResponseEntity<ApiResponse<List<TeamMobileInventoryResponse>>> allocateInventory(
             @Valid @RequestBody AllocateInventoryRequest request

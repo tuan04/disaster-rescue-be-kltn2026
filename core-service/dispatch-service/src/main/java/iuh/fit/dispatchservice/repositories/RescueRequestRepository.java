@@ -5,12 +5,14 @@ import iuh.fit.dispatchservice.dtos.projection.RescueStatisticsProjection;
 import iuh.fit.dispatchservice.entity.RescueRequest;
 import iuh.fit.dispatchservice.enums.AssignmentStatus;
 import iuh.fit.dispatchservice.enums.RequestStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.lang.NonNull;
@@ -18,9 +20,39 @@ import org.springframework.lang.NonNull;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface RescueRequestRepository extends JpaRepository<RescueRequest, UUID>, JpaSpecificationExecutor<RescueRequest> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM RescueRequest r WHERE r.id = :id")
+    Optional<RescueRequest> findByIdForUpdate(@Param("id") UUID id);
+
+    /**
+     * Tìm ca SOS đang mở (PENDING hoặc ACCEPTED) có cùng số điện thoại và nằm trong bán kính PostGIS
+     */
+    @Query(value = """
+            SELECT rr.*
+            FROM rescue_requests rr
+            JOIN map_points mp ON mp.id = rr.id
+            WHERE rr.reporter_phone = :reporterPhone
+              AND rr.status IN ('PENDING', 'ACCEPTED')
+              AND ST_DWithin(
+                    mp.location::geography,
+                    ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography,
+                    :radiusMeters
+                  )
+            ORDER BY rr.created_at DESC
+            LIMIT 1
+            FOR UPDATE OF rr
+            """, nativeQuery = true)
+    Optional<RescueRequest> findActiveDuplicateForUpdate(
+            @Param("reporterPhone") String reporterPhone,
+            @Param("longitude") double longitude,
+            @Param("latitude") double latitude,
+            @Param("radiusMeters") double radiusMeters
+    );
 
     @Override
     @NonNull

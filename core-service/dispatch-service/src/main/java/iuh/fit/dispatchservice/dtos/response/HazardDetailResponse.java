@@ -10,6 +10,7 @@ public record HazardDetailResponse(
         UUID id,
         String code,
         HazardType hazardType,
+        String reporterPhone,
         String description,
         List<String> imageUrls,
         HazardStatus status

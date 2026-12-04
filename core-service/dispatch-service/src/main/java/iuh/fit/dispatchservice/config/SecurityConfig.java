@@ -122,13 +122,11 @@ public class SecurityConfig {
                                 "/api/v1/locations/{id}"
                         ).hasAnyRole("ADMIN", "COORDINATOR")
 
-
-
-                        // Mọi tài khoản hợp lệ được gửi báo cáo hiểm họa.
+                        // Ai cũng có thể gửi báo cáo điểm nguy hiểm (kể cả khách vãng lai).
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/v1/map-points/hazard-reports"
-                        ).authenticated()
+                        ).permitAll()
 
                         // Các API bản đồ phục vụ nghiệp vụ quản trị và điều phối (đặt trước /map-points/{id})
                         .requestMatchers(

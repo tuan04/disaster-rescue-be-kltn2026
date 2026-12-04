@@ -5,6 +5,7 @@ import iuh.fit.common.response.PageResponse;
 import iuh.fit.resourcemanagementservice.dtos.request.CreateItemRequest;
 import iuh.fit.resourcemanagementservice.dtos.request.UpdateItemRequest;
 import iuh.fit.resourcemanagementservice.dtos.response.ItemResponse;
+import iuh.fit.resourcemanagementservice.security.RequireRoles;
 import iuh.fit.resourcemanagementservice.services.ItemService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +40,7 @@ public class ItemController {
     /**
      * API Thêm mới Vật phẩm qua Multipart/Form-Data (hỗ trợ upload ảnh trực tiếp lên S3)
      */
+    @RequireRoles({"ADMIN", "COORDINATOR"})
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<ItemResponse>> createItemWithImage(
             @Valid @ModelAttribute CreateItemRequest request,
@@ -51,6 +53,7 @@ public class ItemController {
     /**
      * API Cập nhật Vật phẩm qua Multipart/Form-Data (hỗ trợ upload ảnh mới lên S3)
      */
+    @RequireRoles({"ADMIN", "COORDINATOR"})
     @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<ItemResponse>> updateItemWithImage(
             @PathVariable("id") UUID id,
@@ -64,6 +67,7 @@ public class ItemController {
     /**
      * API Xóa mềm Vật phẩm (chuyển isDeleted = true)
      */
+    @RequireRoles({"ADMIN", "COORDINATOR"})
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteItem(
             @PathVariable("id") UUID id

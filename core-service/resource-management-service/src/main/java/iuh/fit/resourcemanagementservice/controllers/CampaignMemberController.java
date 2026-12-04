@@ -6,6 +6,7 @@ import iuh.fit.resourcemanagementservice.dtos.request.JoinTeamRequest;
 import iuh.fit.resourcemanagementservice.dtos.response.MemberResponse;
 import iuh.fit.resourcemanagementservice.dtos.response.TeamInvitationResponse;
 import iuh.fit.resourcemanagementservice.enums.MembershipStatus;
+import iuh.fit.resourcemanagementservice.security.RequireRoles;
 import iuh.fit.resourcemanagementservice.services.CampaignMemberService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ public class CampaignMemberController {
     /**
      * API Lấy danh sách thành viên của Đội Cứu hộ
      */
+    @RequireRoles
     @GetMapping("/team/{teamId}")
     public ResponseEntity<ApiResponse<List<MemberResponse>>> getTeamMembers(
             @PathVariable("teamId") UUID teamId,
@@ -38,6 +40,7 @@ public class CampaignMemberController {
     /**
      * API Thêm danh sách thành viên vào Đội Cứu hộ
      */
+    @RequireRoles({"LEADER", "RESCUER", "ADMIN", "COORDINATOR"})
     @PostMapping("/team/{teamId}")
     public ResponseEntity<ApiResponse<List<MemberResponse>>> addMembers(
             @PathVariable("teamId") UUID teamId,
@@ -52,6 +55,7 @@ public class CampaignMemberController {
     /**
      * API Xóa thành viên khỏi Đội Cứu hộ
      */
+    @RequireRoles({"LEADER", "RESCUER", "ADMIN", "COORDINATOR"})
     @DeleteMapping("/team/{teamId}/{memberId}")
     public ResponseEntity<ApiResponse<Void>> removeMember(
             @PathVariable("teamId") UUID teamId,
@@ -65,6 +69,7 @@ public class CampaignMemberController {
     /**
      * API Cứu hộ viên xem danh sách các lời mời tham gia đội của mình
      */
+    @RequireRoles
     @GetMapping("/my-invitations")
     public ResponseEntity<ApiResponse<List<TeamInvitationResponse>>> getMyInvitations(
             @RequestHeader(value = "X-User-Id", required = false) UUID rescuerId
@@ -76,6 +81,7 @@ public class CampaignMemberController {
     /**
      * API Cứu hộ viên chấp nhận lời mời tham gia đội
      */
+    @RequireRoles({"RESCUER", "LEADER", "ADMIN", "COORDINATOR"})
     @PostMapping("/invitations/{membershipId}/accept")
     public ResponseEntity<ApiResponse<MemberResponse>> acceptInvitation(
             @PathVariable("membershipId") UUID membershipId,
@@ -88,6 +94,7 @@ public class CampaignMemberController {
     /**
      * API Cứu hộ viên từ chối lời mời tham gia đội
      */
+    @RequireRoles({"RESCUER", "LEADER", "ADMIN", "COORDINATOR"})
     @PostMapping("/invitations/{membershipId}/decline")
     public ResponseEntity<ApiResponse<MemberResponse>> declineInvitation(
             @PathVariable("membershipId") UUID membershipId,
@@ -100,6 +107,7 @@ public class CampaignMemberController {
     /**
      * API Cứu hộ viên xin gia nhập đội cứu hộ
      */
+    @RequireRoles({"RESCUER", "LEADER", "ADMIN", "COORDINATOR"})
     @PostMapping("/team/{teamId}/join-request")
     public ResponseEntity<ApiResponse<MemberResponse>> requestToJoinTeam(
             @PathVariable("teamId") UUID teamId,
@@ -114,6 +122,7 @@ public class CampaignMemberController {
     /**
      * API Cứu hộ viên hủy yêu cầu xin gia nhập đội
      */
+    @RequireRoles({"RESCUER", "LEADER", "ADMIN", "COORDINATOR"})
     @PostMapping("/join-requests/{membershipId}/cancel")
     public ResponseEntity<ApiResponse<MemberResponse>> cancelJoinRequest(
             @PathVariable("membershipId") UUID membershipId,
@@ -126,6 +135,7 @@ public class CampaignMemberController {
     /**
      * API Đội trưởng phê duyệt yêu cầu xin gia nhập đội
      */
+    @RequireRoles({"LEADER", "RESCUER", "ADMIN", "COORDINATOR"})
     @PostMapping("/join-requests/{membershipId}/approve")
     public ResponseEntity<ApiResponse<MemberResponse>> approveJoinRequest(
             @PathVariable("membershipId") UUID membershipId,
@@ -138,6 +148,7 @@ public class CampaignMemberController {
     /**
      * API Đội trưởng từ chối yêu cầu xin gia nhập đội
      */
+    @RequireRoles({"LEADER", "RESCUER", "ADMIN", "COORDINATOR"})
     @PostMapping("/join-requests/{membershipId}/reject")
     public ResponseEntity<ApiResponse<MemberResponse>> rejectJoinRequest(
             @PathVariable("membershipId") UUID membershipId,

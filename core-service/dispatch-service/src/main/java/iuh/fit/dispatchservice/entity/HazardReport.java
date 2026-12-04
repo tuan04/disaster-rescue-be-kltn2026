@@ -36,6 +36,9 @@ public class HazardReport {
     @Column(name = "reporter_id")
     private UUID reporterId;
 
+    @Column(name = "reporter_phone", length = 20)
+    private String reporterPhone;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "hazard_type")
     private HazardType hazardType;

@@ -64,7 +64,7 @@ public class S3Service {
                             e.getClass().getSimpleName());
                     throw new BusinessException(
                             ErrorCode.INTERNAL_SERVER_ERROR,
-                            "Tải ảnh lên S3 thất bại: " + e.getMessage()
+                            "Lỗi hệ thống lưu trữ hình ảnh"
                     );
                 }
             }

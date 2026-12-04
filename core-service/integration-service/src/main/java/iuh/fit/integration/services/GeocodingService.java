@@ -1,5 +1,11 @@
 package iuh.fit.integration.services;
 
+import iuh.fit.common.exception.BusinessException;
+import iuh.fit.common.exception.ErrorCode;
+import iuh.fit.integration.dtos.response.ForwardGeocodeResponse;
+import java.util.Objects;
+import org.springframework.web.client.RestClientException;
+
 import iuh.fit.integration.dtos.response.GoongGeocodeResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,6 +34,49 @@ public class GeocodingService {
                 .requestFactory(factory)
                 .build();
         this.apiKey = apiKey;
+    }
+
+    public ForwardGeocodeResponse.Coordinates findCoordinates(String address) {
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new BusinessException(
+                    ErrorCode.BAD_GATEWAY, "Chưa cấu hình GOONG_API_KEY");
+        }
+        ForwardGeocodeResponse response;
+        try {
+            response = goongRestClient.get()
+                    .uri(builder -> builder.path("/v2/geocode")
+                            .queryParam("address", "{address}").queryParam("api_key", "{key}")
+                            .build(address, apiKey))
+                    .retrieve().body(ForwardGeocodeResponse.class);
+        } catch (RestClientException exception) {
+            throw new BusinessException(
+                    ErrorCode.BAD_GATEWAY, "Không kết nối được dịch vụ định vị địa chỉ");
+        }
+        if (response != null && "ZERO_RESULTS".equals(response.status())) {
+            throw new BusinessException(
+                    ErrorCode.INVALID_INPUT, "Không tìm thấy địa chỉ, cần cung cấp địa chỉ cụ thể hơn");
+        }
+        if (response == null || !"OK".equals(response.status()) || response.results() == null) {
+            throw new BusinessException(
+                    ErrorCode.BAD_GATEWAY, "Dịch vụ định vị trả về lỗi");
+        }
+        var locations = response.results().stream()
+                .filter(Objects::nonNull)
+                .filter(result -> result.geometry() != null && result.geometry().location() != null)
+                .map(result -> result.geometry().location()).distinct().toList();
+        if (locations.size() != 1) {
+            throw new BusinessException(
+                    ErrorCode.INVALID_INPUT,
+                    "Địa chỉ không tìm thấy hoặc có nhiều vị trí, hotline cần xác minh địa chỉ cụ thể hơn");
+        }
+        var location = locations.getFirst();
+        if (location.lat() == null || location.lng() == null
+                || !Double.isFinite(location.lat()) || !Double.isFinite(location.lng())
+                || Math.abs(location.lat()) > 90 || Math.abs(location.lng()) > 180) {
+            throw new BusinessException(
+                    ErrorCode.BAD_GATEWAY, "Dịch vụ định vị trả về tọa độ không hợp lệ");
+        }
+        return location;
     }
 
     public String getAddress(double latitude, double longitude) {

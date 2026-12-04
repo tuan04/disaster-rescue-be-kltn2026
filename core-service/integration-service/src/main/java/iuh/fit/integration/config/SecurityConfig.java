@@ -108,7 +108,8 @@ public class SecurityConfig {
                         // Khóa n8n không tự động có quyền gọi API này.
                         .requestMatchers(
                                 HttpMethod.POST,
-                                "/api/v1/sms"
+                                "/api/v1/sms",
+                                "/api/v1/sms/direct"
                         ).access((authentication, context) ->
                                 new AuthorizationDecision(
                                         matchesApiKey(

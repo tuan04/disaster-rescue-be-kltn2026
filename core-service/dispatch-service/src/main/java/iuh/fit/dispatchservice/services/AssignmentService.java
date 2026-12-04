@@ -398,13 +398,7 @@ public class AssignmentService {
         LocalDateTime now = LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
         assignment.setCompletedAt(now);
 
-<<<<<<< HEAD
-        RescueRequest rescueRequest = assignment.getRescueRequest();
-        if (rescueRequest.getStatus() != RequestStatus.COMPLETED || rescueRequest.getCompleteAt() == null) {
-            rescueRequest.setCompleteAt(now);
-        }
-=======
->>>>>>> main
+        rescueRequest.setCompleteAt(now);
         rescueRequest.setStatus(RequestStatus.COMPLETED);
 
         RescueCompletedEvent event = new RescueCompletedEvent(

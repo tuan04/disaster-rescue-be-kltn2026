@@ -31,7 +31,6 @@ public interface RescueRequestRepository extends JpaRepository<RescueRequest, UU
 
     /**
      * Tìm ca SOS đang mở (PENDING hoặc ACCEPTED) có cùng số điện thoại và nằm trong bán kính PostGIS
-     * (dùng FOR UPDATE OF rr để chống tạo trùng khi App và SMS gửi đồng thời).
      */
     @Query(value = """
             SELECT rr.*

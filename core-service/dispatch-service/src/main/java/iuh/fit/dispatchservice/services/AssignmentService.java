@@ -398,6 +398,7 @@ public class AssignmentService {
         LocalDateTime now = LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
         assignment.setCompletedAt(now);
 
+        rescueRequest.setCompleteAt(now);
         rescueRequest.setStatus(RequestStatus.COMPLETED);
         rescueRequest.setCompleteAt(now);
 

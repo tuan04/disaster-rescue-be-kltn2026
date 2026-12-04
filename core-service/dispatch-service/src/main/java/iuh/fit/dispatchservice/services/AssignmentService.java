@@ -400,6 +400,7 @@ public class AssignmentService {
 
         rescueRequest.setCompleteAt(now);
         rescueRequest.setStatus(RequestStatus.COMPLETED);
+        rescueRequest.setCompleteAt(now);
 
         RescueCompletedEvent event = new RescueCompletedEvent(
                 assignment.getId(),

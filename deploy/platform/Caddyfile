@@ -1,6 +1,9 @@
 {$APP_DOMAIN::80} {
 	# REST API
 	handle /api/* {
+		#nén dữ liệu
+		encode zstd gzip
+
 		reverse_proxy api-gateway:8000
 	}
 

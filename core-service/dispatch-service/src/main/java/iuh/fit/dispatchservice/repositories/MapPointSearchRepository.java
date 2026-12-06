@@ -7,6 +7,7 @@ import iuh.fit.dispatchservice.enums.HazardStatus;
 import iuh.fit.dispatchservice.enums.HazardType;
 import iuh.fit.dispatchservice.enums.PointType;
 import iuh.fit.dispatchservice.enums.SafePointType;
+import iuh.fit.dispatchservice.utils.HazardPolicyUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Repository;
 import java.sql.Array;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -25,6 +27,10 @@ import java.util.UUID;
 @Repository
 @RequiredArgsConstructor
 public class MapPointSearchRepository {
+    private static final ZoneId VIETNAM_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final long DEFAULT_SAFE_VISIBLE_HOURS = 24L;
+    private static final long DEFAULT_HISTORY_WINDOW_DAYS = 7L;
+
     private final NamedParameterJdbcTemplate jdbcTemplate;
 
     public List<MapPointRes> findMapPoints(MapPointFilterRequest filter) {
@@ -58,6 +64,8 @@ public class MapPointSearchRepository {
             """);
 
         MapSqlParameterSource params = new MapSqlParameterSource();
+        boolean hasTimeRange = filter.fromTime() != null || filter.toTime() != null;
+        LocalDateTime nowVn = LocalDateTime.now(VIETNAM_ZONE);
 
         if (filter.fromTime() != null) {
             sql.append(" AND mp.created_at >= :fromTime");
@@ -75,8 +83,25 @@ public class MapPointSearchRepository {
         }
 
         if (filter.rescueStatuses() != null && !filter.rescueStatuses().isEmpty()) {
-            sql.append(" AND (mp.point_type <> 'SOS' OR rr.status IN (:rescueStatuses))");
+            sql.append(" AND (mp.point_type <> 'SOS' OR (rr.status IN (:rescueStatuses)");
             params.addValue("rescueStatuses", filter.rescueStatuses().stream().map(Enum::name).toList());
+            if (!hasTimeRange) {
+                sql.append(" AND (rr.status IN ('PENDING', 'ACCEPTED') OR COALESCE(rr.safe_at, rr.complete_at, rr.modified_at, mp.created_at) >= :sosHistoryCutoff)");
+                params.addValue("sosHistoryCutoff", nowVn.minusDays(DEFAULT_HISTORY_WINDOW_DAYS));
+            }
+            sql.append("))");
+        } else {
+            sql.append("""
+                     AND (
+                         mp.point_type <> 'SOS'
+                         OR rr.status IN ('PENDING', 'ACCEPTED')
+                         OR (
+                             rr.status IN ('COMPLETED', 'SAFE')
+                             AND COALESCE(rr.safe_at, rr.complete_at, rr.modified_at, mp.created_at) >= :safeVisibleCutoff
+                         )
+                     )
+                    """);
+            params.addValue("safeVisibleCutoff", nowVn.minusHours(DEFAULT_SAFE_VISIBLE_HOURS));
         }
 
         if (filter.emergencyLevels() != null && !filter.emergencyLevels().isEmpty()) {
@@ -85,8 +110,15 @@ public class MapPointSearchRepository {
         }
 
         if (filter.hazardStatuses() != null && !filter.hazardStatuses().isEmpty()) {
-            sql.append(" AND (mp.point_type <> 'HAZARD' OR hr.status IN (:hazardStatuses))");
+            sql.append(" AND (mp.point_type <> 'HAZARD' OR (hr.status IN (:hazardStatuses)");
             params.addValue("hazardStatuses", filter.hazardStatuses().stream().map(Enum::name).toList());
+            if (!hasTimeRange) {
+                sql.append(" AND (hr.status = 'ACTIVE' OR COALESCE(hr.modified_at, hr.created_at, mp.created_at) >= :hazardHistoryCutoff)");
+                params.addValue("hazardHistoryCutoff", nowVn.minusDays(DEFAULT_HISTORY_WINDOW_DAYS));
+            }
+            sql.append("))");
+        } else {
+            sql.append(" AND (mp.point_type <> 'HAZARD' OR hr.status = 'ACTIVE')");
         }
 
         if (filter.hazardTypes() != null && !filter.hazardTypes().isEmpty()) {
@@ -127,6 +159,8 @@ public class MapPointSearchRepository {
                 hr.code AS hazard_code,
                 hr.image_urls,
                 hr.status AS hazard_status,
+                hr.radius_meters AS hazard_radius_meters,
+                COALESCE(hr.resolve_vote_count, 0) AS hazard_resolve_vote_count,
                 sp.name AS safe_point_name,
                 sp.code AS safe_point_code,
                 sp.contact_phone AS safe_point_phone,
@@ -220,14 +254,19 @@ public class MapPointSearchRepository {
                         String[] arr = (String[]) imgArray.getArray();
                         images = arr != null ? Arrays.asList(arr) : null;
                     }
+                    HazardType parsedType = ht != null ? HazardType.valueOf(ht) : null;
+                    Integer customRadius = rs.getObject("hazard_radius_meters", Integer.class);
                     yield new HazardDetailResponse(
                             id,
                             rs.getString("hazard_code"),
-                            ht != null ? HazardType.valueOf(ht) : null,
+                            parsedType,
                             rs.getString("hazard_reporter_phone"),
                             rs.getString("hazard_description"),
                             images,
-                            hs != null ? HazardStatus.valueOf(hs) : null
+                            hs != null ? HazardStatus.valueOf(hs) : null,
+                            HazardPolicyUtils.resolveEffectiveRadiusMeters(parsedType, customRadius),
+                            rs.getInt("hazard_resolve_vote_count"),
+                            false
                     );
                 }
                 case SAFE_ZONE -> {

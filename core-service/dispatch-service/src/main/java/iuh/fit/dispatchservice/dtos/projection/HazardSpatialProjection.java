@@ -9,4 +9,5 @@ public interface HazardSpatialProjection {
     HazardType getHazardType();
     Double getLatitude();
     Double getLongitude();
+    Integer getRadiusMeters();
 }

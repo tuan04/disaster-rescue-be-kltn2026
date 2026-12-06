@@ -12,6 +12,7 @@ import iuh.fit.dispatchservice.dtos.request.CreateSafePointRequest;
 import iuh.fit.dispatchservice.dtos.request.CreateWarehouseRequest;
 import iuh.fit.dispatchservice.dtos.request.MapPointFilterRequest;
 import iuh.fit.dispatchservice.dtos.request.MapPointRequest;
+import iuh.fit.dispatchservice.dtos.request.ResolveHazardReportRequest;
 import iuh.fit.dispatchservice.dtos.request.StrategicPointsFilter;
 import iuh.fit.dispatchservice.dtos.request.UpdateHazardReportRequest;
 import iuh.fit.dispatchservice.dtos.request.UpdateSafePointRequest;
@@ -29,7 +30,9 @@ import iuh.fit.dispatchservice.enums.RequestSource;
 import iuh.fit.dispatchservice.enums.RequestStatus;
 import iuh.fit.dispatchservice.repositories.*;
 import iuh.fit.dispatchservice.repositories.specifications.RescueRequestSpecification;
+import iuh.fit.dispatchservice.utils.HazardPolicyUtils;
 import iuh.fit.dispatchservice.utils.MapPointMapper;
+import iuh.fit.dispatchservice.utils.PolylineUtils;
 import lombok.RequiredArgsConstructor;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
@@ -45,6 +48,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -53,12 +57,15 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Slf4j
 public class MapPointService {
+    private static final ZoneId VIETNAM_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
     private final MapPointRepository mapPointRepository;
     private final MapPointSearchRepository mapPointSearchRepository;
     private final RescueRequestRepository rescueRequestRepository;
     private final SafePointRepository safePointRepository;
     private final WarehouseRepository warehouseRepository;
     private final HazardReportRepository hazardReportRepository;
+    private final HazardResolveVoteRepository hazardResolveVoteRepository;
     private final LocationRepository locationRepository;
     private final S3Service s3Service;
     private final MapPointMapper mapPointMapper;
@@ -82,12 +89,14 @@ public class MapPointService {
                 ));
     }
 
-    private HazardDetailResponse getHazardDetail(UUID id) {
-        return mapPointMapper.toResDTO(hazardReportRepository.findById(id)
+    private HazardDetailResponse getHazardDetail(UUID id, String voterKey) {
+        HazardReport hazard = hazardReportRepository.findById(id)
                 .orElseThrow(() ->
                         new BusinessException(ErrorCode.RESOURCE_NOT_FOUND)
-                ));
-
+                );
+        boolean hasVoted = voterKey != null && !voterKey.isBlank()
+                && hazardResolveVoteRepository.existsByHazardIdAndVoterKey(id, voterKey);
+        return mapPointMapper.toResDTO(hazard, hasVoted);
     }
 
     private SafePointDetailResponse getSafePointDetail(UUID id) {
@@ -106,6 +115,10 @@ public class MapPointService {
     }
 
     public MapPointDetailResponse getDetail(UUID id) {
+        return getDetail(id, null);
+    }
+
+    public MapPointDetailResponse getDetail(UUID id, String voterKey) {
         MapPoint point = mapPointRepository.findById(id)
                 .orElseThrow(() ->
                         new BusinessException(ErrorCode.RESOURCE_NOT_FOUND)
@@ -113,7 +126,7 @@ public class MapPointService {
 
         MapPointDetailResInterface detail = switch (point.getPointType()) {
             case SOS -> getRescueDetail(id);
-            case HAZARD -> getHazardDetail(id);
+            case HAZARD -> getHazardDetail(id, voterKey);
             case SAFE_ZONE -> getSafePointDetail(id);
             case WARE_HOUSE -> getWarehouseDetail(id);
         };
@@ -181,9 +194,10 @@ public class MapPointService {
     }
 
     @Transactional
-    public WarehouseDetailResponse updateWarehouse(UUID id, UpdateWarehouseRequest request) {
+    public WarehouseDetailResponse updateWarehouse(UUID id, UpdateWarehouseRequest request, UUID actorId, String actorRole) {
         Warehouse warehouse = warehouseRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy kho cứu trợ với ID: " + id));
+        validateCoordinatorLocationScope(warehouse.getMapPoint(), actorId, actorRole);
 
         if (request.getName() != null && !request.getName().trim().isEmpty()) {
             warehouse.setName(request.getName().trim());
@@ -253,9 +267,10 @@ public class MapPointService {
     }
 
     @Transactional
-    public SafePointDetailResponse updateSafePoint(UUID id, UpdateSafePointRequest request) {
+    public SafePointDetailResponse updateSafePoint(UUID id, UpdateSafePointRequest request, UUID actorId, String actorRole) {
         SafePoint safePoint = safePointRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy điểm an toàn với ID: " + id));
+        validateCoordinatorLocationScope(safePoint.getMapPoint(), actorId, actorRole);
 
         if (request.getName() != null && !request.getName().trim().isEmpty()) {
             safePoint.setName(request.getName().trim());
@@ -334,6 +349,9 @@ public class MapPointService {
                 .build();
         MapPoint savedMapPoint = mapPointRepository.save(mapPoint);
 
+        int effectiveRadiusMeters = HazardPolicyUtils.resolveEffectiveRadiusMeters(
+                request.getHazardType(), request.getRadiusMeters());
+
         HazardReport hazardReport = HazardReport.builder()
                 .mapPoint(savedMapPoint)
                 .reporterId(reporterId)
@@ -342,6 +360,7 @@ public class MapPointService {
                 .description(request.getDescription())
                 .imageUrls(allImageUrls)
                 .status(HazardStatus.ACTIVE)
+                .radiusMeters(effectiveRadiusMeters)
                 .build();
         HazardReport savedHazardReport = hazardReportRepository.saveAndFlush(hazardReport);
         BusinessLog.afterCommit(log, "event=hazard_report_created service=dispatch-service mapPointEntityId={}", savedHazardReport.getId());
@@ -365,9 +384,17 @@ public class MapPointService {
     }
 
     @Transactional
-    public HazardDetailResponse updateHazardReport(UUID id, UpdateHazardReportRequest request, List<MultipartFile> images) {
+    public HazardDetailResponse updateHazardReport(
+            UUID id,
+            UpdateHazardReportRequest request,
+            List<MultipartFile> images,
+            UUID actorId,
+            String actorRole
+    ) {
         HazardReport hazardReport = hazardReportRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy báo cáo hiểm họa với ID: " + id));
+
+        validateCoordinatorLocationScope(hazardReport.getMapPoint(), actorId, actorRole);
 
         if (request.getHazardType() != null) {
             hazardReport.setHazardType(request.getHazardType());
@@ -377,6 +404,9 @@ public class MapPointService {
         }
         if (request.getStatus() != null) {
             hazardReport.setStatus(request.getStatus());
+        }
+        if (request.getRadiusMeters() != null) {
+            hazardReport.setRadiusMeters(request.getRadiusMeters());
         }
 
         List<String> finalImageUrls;
@@ -410,6 +440,126 @@ public class MapPointService {
         HazardReport savedHazardReport = hazardReportRepository.save(hazardReport);
         BusinessLog.afterCommit(log, "event=hazard_report_updated service=dispatch-service mapPointEntityId={}", savedHazardReport.getId());
         return mapPointMapper.toResDTO(savedHazardReport);
+    }
+
+    @Transactional
+    public HazardDetailResponse voteHazardResolved(UUID hazardId, String voterKey) {
+        HazardReport hazardReport = hazardReportRepository.findById(hazardId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy điểm nguy hiểm với ID: " + hazardId));
+
+        if (hazardReport.getStatus() != HazardStatus.ACTIVE) {
+            throw new BusinessException(ErrorCode.CONFLICT, "Điểm nguy hiểm này đã được xử lý hoặc đóng");
+        }
+
+        if (voterKey == null || voterKey.isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Không xác định được thiết bị hoặc tài khoản bình chọn");
+        }
+
+        int inserted = hazardResolveVoteRepository.insertVoteIgnoreConflict(
+                UUID.randomUUID(),
+                hazardId,
+                voterKey,
+                LocalDateTime.now(VIETNAM_ZONE)
+        );
+        if (inserted > 0) {
+            hazardReportRepository.syncResolveVoteCount(hazardId);
+            BusinessLog.afterCommit(log, "event=hazard_resolve_voted service=dispatch-service hazardId={}", hazardId);
+        }
+
+        int totalVotes = (int) hazardResolveVoteRepository.countByHazardId(hazardId);
+        hazardReport.setResolveVoteCount(totalVotes);
+        return mapPointMapper.toResDTO(hazardReport, true);
+    }
+
+    @Transactional
+    public HazardDetailResponse resolveHazardReport(
+            UUID hazardId,
+            ResolveHazardReportRequest request,
+            UUID actorId,
+            String actorRole
+    ) {
+        if (actorId == null || actorRole == null || actorRole.isBlank()) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Không xác định được tài khoản thực hiện");
+        }
+
+        HazardReport hazardReport = hazardReportRepository.findById(hazardId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy báo cáo hiểm họa với ID: " + hazardId));
+
+        if (hazardReport.getStatus() == HazardStatus.REJECTED) {
+            throw new BusinessException(ErrorCode.CONFLICT, "Điểm nguy hiểm này đã bị hủy trước đó");
+        }
+        if (hazardReport.getStatus() == HazardStatus.RESOLVED) {
+            return mapPointMapper.toResDTO(hazardReport);
+        }
+
+        if ("COORDINATOR".equalsIgnoreCase(actorRole)) {
+            validateCoordinatorLocationScope(hazardReport.getMapPoint(), actorId, actorRole);
+        } else if ("LEADER".equalsIgnoreCase(actorRole)) {
+            validateLeaderProximity(hazardReport, request);
+        } else if (!"ADMIN".equalsIgnoreCase(actorRole)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "Bạn không có quyền xác nhận khắc phục điểm nguy hiểm");
+        }
+
+        hazardReport.setStatus(HazardStatus.RESOLVED);
+        HazardReport saved = hazardReportRepository.save(hazardReport);
+        BusinessLog.afterCommit(log, "event=hazard_report_resolved service=dispatch-service hazardId={} actorId={} actorRole={}",
+                saved.getId(), actorId, actorRole);
+        return mapPointMapper.toResDTO(saved);
+    }
+
+    private void validateLeaderProximity(HazardReport hazardReport, ResolveHazardReportRequest request) {
+        if (request == null || request.latitude() == null || request.longitude() == null
+                || !Double.isFinite(request.latitude()) || !Double.isFinite(request.longitude())
+                || (request.latitude() == 0.0 && request.longitude() == 0.0)) {
+            throw new BusinessException(
+                    ErrorCode.INVALID_INPUT,
+                    "Vui lòng cung cấp tọa độ GPS hiện tại để xác nhận an toàn"
+            );
+        }
+
+        MapPoint mapPoint = hazardReport.getMapPoint();
+        if (mapPoint == null || mapPoint.getLocation() == null) {
+            throw new BusinessException(ErrorCode.CONFLICT, "Điểm nguy hiểm chưa có tọa độ hợp lệ");
+        }
+
+        double hazardLat = mapPoint.getLocation().getY();
+        double hazardLng = mapPoint.getLocation().getX();
+        double distanceMeters = PolylineUtils.calculateHaversineMeters(
+                request.latitude(), request.longitude(), hazardLat, hazardLng);
+        double maxAllowedMeters = HazardPolicyUtils.resolveLeaderConfirmRadiusMeters(
+                hazardReport.getHazardType(), hazardReport.getRadiusMeters());
+
+        if (distanceMeters > maxAllowedMeters) {
+            throw new BusinessException(
+                    ErrorCode.FORBIDDEN,
+                    String.format(
+                            "Bạn đang cách điểm nguy hiểm %.0f m, cần di chuyển lại gần trong phạm vi %.0f m để xác nhận trực tiếp",
+                            distanceMeters,
+                            maxAllowedMeters
+                    )
+            );
+        }
+    }
+
+    private void validateCoordinatorLocationScope(MapPoint mapPoint, UUID actorId, String actorRole) {
+        if (!"COORDINATOR".equalsIgnoreCase(actorRole)) {
+            return;
+        }
+        UUID locationId = mapPoint != null ? mapPoint.getLocationId() : null;
+        if (locationId == null && mapPoint != null && mapPoint.getLocation() != null) {
+            locationId = locationRepository
+                    .findLocationIdContainingCoordinates(mapPoint.getLocation().getX(), mapPoint.getLocation().getY())
+                    .orElse(null);
+            if (locationId != null) {
+                mapPoint.setLocationId(locationId);
+            }
+        }
+        if (actorId == null || locationId == null || !locationRepository.existsByIdAndUserId(locationId, actorId)) {
+            throw new BusinessException(
+                    ErrorCode.FORBIDDEN,
+                    "Bạn chỉ được cập nhật điểm bản đồ trong khu vực được phân công"
+            );
+        }
     }
 
     @Transactional(readOnly = true)

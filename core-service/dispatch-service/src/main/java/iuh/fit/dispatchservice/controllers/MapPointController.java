@@ -8,6 +8,8 @@ import iuh.fit.dispatchservice.enums.EmergencyLevel;
 import iuh.fit.dispatchservice.enums.RequestSource;
 import iuh.fit.dispatchservice.services.MapPointService;
 import iuh.fit.dispatchservice.services.RescueService;
+import iuh.fit.dispatchservice.utils.VoterKeyResolver;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -31,6 +33,7 @@ import java.util.UUID;
 public class MapPointController {
     private final MapPointService mapPointService;
     private final RescueService queryService;
+    private final VoterKeyResolver voterKeyResolver;
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<MapPointRes>>> getAllMapPoints(
@@ -41,9 +44,13 @@ public class MapPointController {
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<MapPointDetailResponse>> getDetail(
-            @PathVariable UUID id
+            @PathVariable UUID id,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = "X-Device-Id", required = false) String deviceId,
+            HttpServletRequest httpRequest
     ) {
-        return ResponseEntity.ok(ApiResponse.success(mapPointService.getDetail(id)));
+        String voterKey = voterKeyResolver.resolve(jwt, deviceId, httpRequest);
+        return ResponseEntity.ok(ApiResponse.success(mapPointService.getDetail(id, voterKey)));
     }
 
     @GetMapping("/strategic-points")
@@ -81,10 +88,11 @@ public class MapPointController {
     @PatchMapping("/warehouses/{id}")
     public ResponseEntity<ApiResponse<WarehouseDetailResponse>> updateWarehouse(
             @PathVariable UUID id,
-            @Valid @RequestBody UpdateWarehouseRequest request
+            @Valid @RequestBody UpdateWarehouseRequest request,
+            @AuthenticationPrincipal Jwt jwt
     ) {
         return ResponseEntity.ok(ApiResponse.success(
-                mapPointService.updateWarehouse(id, request),
+                mapPointService.updateWarehouse(id, request, extractActorId(jwt), extractActorRole(jwt)),
                 "Cập nhật thông tin kho thành công"
         ));
     }
@@ -103,10 +111,11 @@ public class MapPointController {
     @PatchMapping("/safe-points/{id}")
     public ResponseEntity<ApiResponse<SafePointDetailResponse>> updateSafePoint(
             @PathVariable UUID id,
-            @Valid @RequestBody UpdateSafePointRequest request
+            @Valid @RequestBody UpdateSafePointRequest request,
+            @AuthenticationPrincipal Jwt jwt
     ) {
         return ResponseEntity.ok(ApiResponse.success(
-                mapPointService.updateSafePoint(id, request),
+                mapPointService.updateSafePoint(id, request, extractActorId(jwt), extractActorRole(jwt)),
                 "Cập nhật điểm an toàn thành công"
         ));
     }
@@ -131,10 +140,11 @@ public class MapPointController {
     public ResponseEntity<ApiResponse<HazardDetailResponse>> updateHazardReportWithImages(
             @PathVariable UUID id,
             @ModelAttribute @Valid UpdateHazardReportRequest request,
-            @RequestParam(value = "images", required = false) List<MultipartFile> images
+            @RequestParam(value = "images", required = false) List<MultipartFile> images,
+            @AuthenticationPrincipal Jwt jwt
     ) {
         return ResponseEntity.ok(ApiResponse.success(
-                mapPointService.updateHazardReport(id, request, images),
+                mapPointService.updateHazardReport(id, request, images, extractActorId(jwt), extractActorRole(jwt)),
                 "Cập nhật báo cáo hiểm họa thành công"
         ));
     }
@@ -142,11 +152,50 @@ public class MapPointController {
     @PatchMapping(value = "/hazard-reports/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<HazardDetailResponse>> updateHazardReportJson(
             @PathVariable UUID id,
-            @Valid @RequestBody UpdateHazardReportRequest request
+            @Valid @RequestBody UpdateHazardReportRequest request,
+            @AuthenticationPrincipal Jwt jwt
     ) {
         return ResponseEntity.ok(ApiResponse.success(
-                mapPointService.updateHazardReport(id, request, null),
+                mapPointService.updateHazardReport(id, request, null, extractActorId(jwt), extractActorRole(jwt)),
                 "Cập nhật báo cáo hiểm họa thành công"
+        ));
+    }
+
+    @PatchMapping("/hazard-reports/{id}/resolve")
+    public ResponseEntity<ApiResponse<HazardDetailResponse>> resolveHazardReport(
+            @PathVariable UUID id,
+            @Valid @RequestBody(required = false) ResolveHazardReportRequest request,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                mapPointService.resolveHazardReport(id, request, extractActorId(jwt), extractActorRole(jwt)),
+                "Đã xác nhận khắc phục điểm nguy hiểm"
+        ));
+    }
+
+    private UUID extractActorId(Jwt jwt) {
+        if (jwt == null) {
+            return null;
+        }
+        String idClaim = jwt.getClaimAsString("id");
+        return (idClaim != null && !idClaim.isBlank()) ? UUID.fromString(idClaim) : null;
+    }
+
+    private String extractActorRole(Jwt jwt) {
+        return jwt != null ? jwt.getClaimAsString("role") : null;
+    }
+
+    @PostMapping("/hazard-reports/{id}/resolve-votes")
+    public ResponseEntity<ApiResponse<HazardDetailResponse>> voteHazardResolved(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = "X-Device-Id", required = false) String deviceId,
+            HttpServletRequest httpRequest
+    ) {
+        String voterKey = voterKeyResolver.resolve(jwt, deviceId, httpRequest);
+        return ResponseEntity.ok(ApiResponse.success(
+                mapPointService.voteHazardResolved(id, voterKey),
+                "Ghi nhận xác nhận đã hết nguy hiểm thành công"
         ));
     }
 

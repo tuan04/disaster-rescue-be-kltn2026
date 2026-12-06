@@ -6,6 +6,7 @@ import iuh.fit.dispatchservice.dtos.projection.HazardSpatialProjection;
 import iuh.fit.dispatchservice.dtos.response.RouteResponse;
 import iuh.fit.dispatchservice.entity.RescueRequest;
 import iuh.fit.dispatchservice.repositories.HazardReportRepository;
+import iuh.fit.dispatchservice.utils.HazardPolicyUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.locationtech.jts.geom.Envelope;
 import org.locationtech.jts.geom.LineString;
@@ -129,6 +130,8 @@ public class RouteService {
                         .hazardType(h.getHazardType())
                         .latitude(h.getLatitude())
                         .longitude(h.getLongitude())
+                        .radiusMeters(HazardPolicyUtils.resolveEffectiveRadiusMeters(
+                                h.getHazardType(), h.getRadiusMeters()))
                         .build())
                 .toList();
 

@@ -2,7 +2,7 @@ package iuh.fit.dispatchservice.services;
 
 import iuh.fit.dispatchservice.dtos.projection.HazardSpatialProjection;
 import iuh.fit.dispatchservice.dtos.response.RouteResponse;
-import iuh.fit.dispatchservice.enums.HazardType;
+import iuh.fit.dispatchservice.utils.HazardPolicyUtils;
 import iuh.fit.dispatchservice.utils.PolylineUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.locationtech.jts.geom.LineString;
@@ -13,20 +13,6 @@ import java.util.*;
 @Slf4j
 @Component
 public class RouteSafetyEngine {
-
-    public static final Map<HazardType, Double> DEFAULT_HAZARD_RADIUS = Map.of(
-            HazardType.FALLEN_TREE, 40.0,
-            HazardType.POWER_LINE_DOWN, 60.0,
-            HazardType.FLOOD_DEEP, 120.0,
-            HazardType.LANDSLIDE, 200.0
-    );
-
-    public static final Map<HazardType, Double> HAZARD_SEVERITY_WEIGHT = Map.of(
-            HazardType.FALLEN_TREE, 25.0,
-            HazardType.POWER_LINE_DOWN, 50.0,
-            HazardType.FLOOD_DEEP, 70.0,
-            HazardType.LANDSLIDE, 100.0
-    );
 
     public static final double CORRIDOR_RADIUS_METERS = 500.0;
 
@@ -102,14 +88,15 @@ public class RouteSafetyEngine {
                     if (hazard == null || hazard.getLatitude() == null || hazard.getLongitude() == null) {
                         continue;
                     }
-                    double dangerRadius = DEFAULT_HAZARD_RADIUS.getOrDefault(hazard.getHazardType(), 50.0);
+                    double dangerRadius = HazardPolicyUtils.resolveEffectiveRadiusMeters(
+                            hazard.getHazardType(), hazard.getRadiusMeters());
                     double distance = PolylineUtils.calculateDistanceInMeters(
                             lineString, hazard.getLongitude(), hazard.getLatitude());
 
                     // Chỉ tính va chạm và điểm rủi ro cho các điểm thực sự xâm lấn vùng nguy hiểm
                     if (distance < dangerRadius) {
                         hazardHitCount++;
-                        double weight = HAZARD_SEVERITY_WEIGHT.getOrDefault(hazard.getHazardType(), 40.0);
+                        double weight = HazardPolicyUtils.resolveSeverityWeight(hazard.getHazardType());
                         double intrusionRatio = (dangerRadius - distance) / dangerRadius; // (0, 1]
                         riskScore += weight * (1.0 + intrusionRatio);
                     }

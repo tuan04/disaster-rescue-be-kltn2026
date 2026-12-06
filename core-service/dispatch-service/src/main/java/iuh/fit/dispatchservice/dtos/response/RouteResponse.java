@@ -19,7 +19,8 @@ public record RouteResponse(
             UUID id,
             HazardType hazardType,
             Double latitude,
-            Double longitude) {
+            Double longitude,
+            Integer radiusMeters) {
     }
 
 

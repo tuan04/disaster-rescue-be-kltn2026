@@ -111,6 +111,12 @@ public class SecurityConfig {
                                 "/api/v1/locations"
                         ).hasAnyRole("ADMIN", "COORDINATOR")
 
+                        // Xác nhận đã khắc phục điểm nguy hiểm: cho phép Admin, Điều phối viên (trong vùng) và Đội trưởng (ở gần hiện trường)
+                        .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/v1/map-points/hazard-reports/{id}/resolve"
+                        ).hasAnyRole("ADMIN", "COORDINATOR", "LEADER")
+
                         // Cập nhật dữ liệu quản lý.
                         // Hai phiên bản multipart và JSON của
                         // cập nhật hazard đều đi qua cùng rule này.
@@ -122,10 +128,11 @@ public class SecurityConfig {
                                 "/api/v1/locations/{id}"
                         ).hasAnyRole("ADMIN", "COORDINATOR")
 
-                        // Ai cũng có thể gửi báo cáo điểm nguy hiểm (kể cả khách vãng lai).
+                        // Ai cũng có thể gửi báo cáo điểm nguy hiểm và vote hết nguy hiểm (kể cả khách vãng lai).
                         .requestMatchers(
                                 HttpMethod.POST,
-                                "/api/v1/map-points/hazard-reports"
+                                "/api/v1/map-points/hazard-reports",
+                                "/api/v1/map-points/hazard-reports/{id}/resolve-votes"
                         ).permitAll()
 
                         // Các API bản đồ phục vụ nghiệp vụ quản trị và điều phối (đặt trước /map-points/{id})

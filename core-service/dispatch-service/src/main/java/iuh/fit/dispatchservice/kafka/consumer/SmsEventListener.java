@@ -17,6 +17,6 @@ public class SmsEventListener {
     @KafkaListener(topics = "sms-sos-topic")
     public void handleSmsEvent(SOSRequest event) {
         log.info("event=sms_sos_received service=dispatch-service");
-        rescueService.createSOSRequest(event, null, RequestSource.SMS);
+        rescueService.createSOSRequest(event, null, null ,RequestSource.SMS);
     }
 }

@@ -1,5 +1,6 @@
 package iuh.fit.dispatchservice.utils;
 
+import iuh.fit.common.utils.DeviceIdUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
@@ -25,8 +26,9 @@ public class VoterKeyResolver {
             }
         }
 
-        if (deviceId != null && !deviceId.isBlank()) {
-            return "DEVICE:" + sha256Hex(deviceId.trim());
+        String normalizedDeviceId = DeviceIdUtils.normalize(deviceId);
+        if (normalizedDeviceId != null) {
+            return "DEVICE:" + sha256Hex(normalizedDeviceId);
         }
 
         String clientIp = extractClientIp(httpRequest);

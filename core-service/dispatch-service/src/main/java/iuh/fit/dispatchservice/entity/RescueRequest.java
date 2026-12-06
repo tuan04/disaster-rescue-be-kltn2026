@@ -39,6 +39,9 @@ public class RescueRequest {
     @Column(name = "reporter_id", nullable = true)
     private UUID reporterId;
 
+    @Column(name = "reporter_device_id", length = 128)
+    private String reporterDeviceId;
+
     @Column(name = "reporter_phone", length = 10)
     private String reporterPhone;
 

@@ -267,13 +267,16 @@ public class AssignmentService {
     }
 
     private void onAssignmentAccepted(Assignment assignment) {
+        RescueRequest rescueRequest = assignment.getRescueRequest();
         RescueAcceptedEvent event = new RescueAcceptedEvent(
                 assignment.getId(),
-                assignment.getRescueRequest().getId(),
+                rescueRequest.getId(),
                 assignment.getCampaignTeamId(),
                 assignment.getAssignedTeamName(),
                 assignment.getLeaderPhone(),
-                Instant.now());
+                Instant.now(),
+                rescueRequest.getReporterId(),
+                rescueRequest.getReporterDeviceId());
         applicationEventPublisher.publishEvent(event);
         teamLocationTrackService.startTracking(assignment.getCampaignTeamId(), assignment.getId());
     }

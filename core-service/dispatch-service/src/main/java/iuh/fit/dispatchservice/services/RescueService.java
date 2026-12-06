@@ -11,6 +11,7 @@ import iuh.fit.common.kafka.dto.RescueCanceledEvent;
 import iuh.fit.common.kafka.dto.SOSRequest;
 import iuh.fit.common.kafka.dto.SOSResponse;
 import iuh.fit.common.response.PageResponse;
+import iuh.fit.common.utils.DeviceIdUtils;
 import iuh.fit.common.utils.PhoneUtils;
 import iuh.fit.dispatchservice.dtos.projection.RescueRequestStatusProjection;
 import iuh.fit.dispatchservice.dtos.request.RescueRequestFilterRequest;
@@ -145,11 +146,17 @@ public class RescueService {
                 .map(RescueRequestListResponse::from)
                 .toList();
     }
-    
+
     @Transactional
-    public SOSResponse createSOSRequest(SOSRequest sosRequest, UUID reporterId, RequestSource source) {
+    public SOSResponse createSOSRequest(
+            SOSRequest sosRequest,
+            UUID reporterId,
+            String reporterDeviceId,
+            RequestSource source
+    ) {
         RequestSource resolvedSource = source != null ? source : RequestSource.APP;
         String normalizedPhone = PhoneUtils.normalize(sosRequest.getReporterPhone());
+        String normalizedDeviceId = DeviceIdUtils.normalize(reporterDeviceId);
 
         if (normalizedPhone != null && !normalizedPhone.isBlank()
                 && sosRequest.getLongitude() != null && sosRequest.getLatitude() != null) {
@@ -164,6 +171,10 @@ public class RescueService {
                 boolean updated = false;
                 if (existing.getReporterId() == null && reporterId != null) {
                     existing.setReporterId(reporterId);
+                    updated = true;
+                }
+                if (existing.getReporterDeviceId() == null && normalizedDeviceId != null) {
+                    existing.setReporterDeviceId(normalizedDeviceId);
                     updated = true;
                 }
 
@@ -224,6 +235,7 @@ public class RescueService {
                 .mapPoint(savedMapPoint)
                 .source(resolvedSource)
                 .reporterId(reporterId)
+                .reporterDeviceId(normalizedDeviceId)
                 .emergencyLevel(EmergencyLevel.LOW)
                 .status(RequestStatus.PENDING)
                 .build();

@@ -5,6 +5,7 @@ import iuh.fit.common.kafka.dto.RescueCanceledEvent;
 import iuh.fit.common.kafka.dto.RescueCompletedEvent;
 import iuh.fit.notificationservice.socket.WebSocketNotificationService;
 import iuh.fit.notificationservice.services.RescueAssignmentNotificationService;
+import iuh.fit.notificationservice.services.RescueChatService;
 import iuh.fit.notificationservice.dtos.NotificationSocketMessage;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -23,10 +24,12 @@ public class RescueEventConsumer {
 
     private final WebSocketNotificationService webSocketNotificationService;
     private final RescueAssignmentNotificationService rescueAssignmentNotificationService;
+    private final RescueChatService rescueChatService;
 
     @KafkaHandler
     public void consumeRescueAcceptedEvent(RescueAcceptedEvent event) {
         log.info("event=rescue_acceptance_received service=notification-service rescueRequestId={} teamId={}", event.requestId(), event.teamId());
+        rescueChatService.openRoom(event);
         rescueAssignmentNotificationService.notifyTeamAccepted(event);
         webSocketNotificationService.broadcast("/topic/rescue-requests/" + event.requestId() + "/status", event);
         // Admin và điều phối chỉ nhận thông báo trực tiếp, không tạo UserNotification.
@@ -43,12 +46,14 @@ public class RescueEventConsumer {
     @KafkaHandler
     public void consumeRescueCompletedEvent(RescueCompletedEvent event) {
         log.info("event=rescue_completion_received service=notification-service rescueRequestId={}", event.requestId());
+        rescueChatService.clearRoom(event.requestId());
         webSocketNotificationService.broadcast("/topic/rescue-requests/" + event.requestId() + "/status", event);
     }
 
     @KafkaHandler
     public void consumeRescueCanceledEvent(RescueCanceledEvent event) {
         log.info("event=rescue_cancellation_received service=notification-service rescueRequestId={}", event.requestId());
+        rescueChatService.clearRoom(event.requestId());
         webSocketNotificationService.broadcast("/topic/rescue-requests/" + event.requestId() + "/status", event);
     }
 

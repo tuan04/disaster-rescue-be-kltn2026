@@ -29,12 +29,13 @@ public class SOSController {
     @PostMapping
     public ResponseEntity<ApiResponse<SOSResponse>> createSOSRequest(
             @Validated @RequestBody SOSRequest sosRequest,
-            @AuthenticationPrincipal Jwt jwt
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = "X-Device-Id", required = false) String deviceId
     ){
         UUID userId = jwt == null
                 ? null
                 : UUID.fromString(jwt.getClaimAsString("id"));
-        SOSResponse sosResponse = rescueService.createSOSRequest(sosRequest, userId, RequestSource.APP);
+        SOSResponse sosResponse = rescueService.createSOSRequest(sosRequest, userId, deviceId, RequestSource.APP);
         return ResponseEntity.ok(ApiResponse.success(sosResponse));
     }
 

@@ -79,6 +79,17 @@ public class SecurityConfig {
                                 "/ws/**"
                         ).permitAll()
 
+                        // Chat tạm theo ca cứu hộ: hỗ trợ cả JWT (thành viên đội / người bị nạn đã đăng nhập)
+                        // lẫn X-Device-Id (người bị nạn chưa đăng nhập), phân quyền chặt tại RescueChatService.
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/notifications/rescue-chats/*/messages"
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/notifications/rescue-chats/*/messages"
+                        ).permitAll()
+
                         // Xem danh sách thông báo của chính mình.
                         .requestMatchers(
                                 HttpMethod.GET,

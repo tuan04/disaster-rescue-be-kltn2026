@@ -111,7 +111,9 @@ class RescueAcceptedNotificationTest {
     void broadcastsOperationsWithoutCreatingAdminRecipientsAndPreservesStatusChannel() {
         var socket = mock(WebSocketNotificationService.class);
         var teamNotifications = mock(RescueAssignmentNotificationService.class);
-        new RescueEventConsumer(socket, teamNotifications).consumeRescueAcceptedEvent(event);
+        var rescueChatService = mock(RescueChatService.class);
+        new RescueEventConsumer(socket, teamNotifications, rescueChatService).consumeRescueAcceptedEvent(event);
+        verify(rescueChatService).openRoom(event);
         verify(teamNotifications).notifyTeamAccepted(event);
         verifyNoMoreInteractions(teamNotifications);
         verify(socket).broadcast("/topic/rescue-requests/" + event.requestId() + "/status", event);

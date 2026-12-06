@@ -53,6 +53,13 @@ public class HazardReport {
     @Enumerated(EnumType.STRING)
     private HazardStatus status;
 
+    @Column(name = "radius_meters")
+    private Integer radiusMeters;
+
+    @Builder.Default
+    @Column(name = "resolve_vote_count", columnDefinition = "integer default 0")
+    private Integer resolveVoteCount = 0;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
@@ -61,6 +68,9 @@ public class HazardReport {
 
     @PrePersist
     protected void onCreate() {
+        if (resolveVoteCount == null) {
+            resolveVoteCount = 0;
+        }
         createdAt = LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
     }
 

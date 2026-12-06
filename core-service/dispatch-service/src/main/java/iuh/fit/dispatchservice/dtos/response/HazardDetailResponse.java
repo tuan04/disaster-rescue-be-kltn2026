@@ -13,5 +13,8 @@ public record HazardDetailResponse(
         String reporterPhone,
         String description,
         List<String> imageUrls,
-        HazardStatus status
+        HazardStatus status,
+        Integer radiusMeters,
+        int resolveVoteCount,
+        boolean hasVotedResolved
 ) implements MapPointDetailResInterface {}

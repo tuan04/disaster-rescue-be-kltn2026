@@ -149,7 +149,7 @@ public class AssignmentService {
     }
 
     @Transactional
-    public List<Assignment> assignRescueByTeam(UUID requestId, UUID coordinatorId, List<RescueAssignmentRequest> assignmentRequests) {
+    public List<Assignment> assignRescueByTeam(UUID requestId, UUID coordinatorId, String actorRole, List<RescueAssignmentRequest> assignmentRequests) {
         if (coordinatorId == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "Thiếu thông tin người điều phối");
         }
@@ -163,11 +163,13 @@ public class AssignmentService {
                     "Chỉ có thể phân công cho yêu cầu cứu hộ đang chờ tiếp nhận");
         }
 
-        MapPoint mapPoint = rescueRequest.getMapPoint();
-        UUID locationId = mapPoint != null ? mapPoint.getLocationId() : null;
-        if (locationId == null || !locationRepository.existsByIdAndUserId(locationId, coordinatorId)) {
-            throw new BusinessException(ErrorCode.FORBIDDEN,
-                    "Bạn chỉ được điều phối SOS trong khu vực được phân công");
+        if (!"ADMIN".equalsIgnoreCase(actorRole)) {
+            MapPoint mapPoint = rescueRequest.getMapPoint();
+            UUID locationId = mapPoint != null ? mapPoint.getLocationId() : null;
+            if (locationId == null || !locationRepository.existsByIdAndUserId(locationId, coordinatorId)) {
+                throw new BusinessException(ErrorCode.FORBIDDEN,
+                        "Bạn chỉ được điều phối SOS trong khu vực được phân công");
+            }
         }
 
         java.util.Set<UUID> alreadyAssignedTeamIds = assignmentRepository

@@ -45,6 +45,16 @@ public class AssignmentController {
         throw new BusinessException(ErrorCode.UNAUTHORIZED, "Không xác định được danh tính người dùng");
     }
 
+    private String resolveUserRole(Jwt jwt, String headerRole) {
+        if (jwt != null) {
+            String claimRole = jwt.getClaimAsString("role");
+            if (claimRole != null && !claimRole.isBlank()) {
+                return claimRole;
+            }
+        }
+        return headerRole;
+    }
+
     @PostMapping("/rescue-requests/{requestId}/accept")
     public ResponseEntity<ApiResponse<AssignmentResponse>> acceptRescueByLeader(
             @PathVariable UUID requestId,
@@ -62,12 +72,17 @@ public class AssignmentController {
     @PostMapping("/rescue-requests/{requestId}/assign")
     public ResponseEntity<ApiResponse<List<AssignmentResponse>>> assignRescueByLeader(
             @PathVariable UUID requestId,
-            @RequestHeader(value = "X-User-Id") UUID coordinatorId,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = "X-User-Id", required = false) UUID headerUserId,
+            @RequestHeader(value = "X-User-Role", required = false) String headerRole,
             @RequestBody @Valid List<RescueAssignmentRequest> assignmentRequests
     ) {
+        UUID coordinatorId = resolveUserId(jwt, headerUserId);
+        String actorRole = resolveUserRole(jwt, headerRole);
         List<Assignment> assignments = assignmentService.assignRescueByTeam(
                 requestId,
                 coordinatorId,
+                actorRole,
                 assignmentRequests
         );
         return ResponseEntity.ok(ApiResponse.success(assignments.stream().map(AssignmentResponse::fromEntity).toList()));

@@ -38,6 +38,7 @@ public class MapPointSearchRepository {
             SELECT
                 mp.id,
                 mp.point_type,
+                mp.location_id,
                 ST_Y(mp.location) AS latitude,
                 ST_X(mp.location) AS longitude,
                 rr.emergency_level,
@@ -140,6 +141,7 @@ public class MapPointSearchRepository {
             res.setPriority(rs.getString("emergency_level"));
             res.setSubType(rs.getString("sub_type"));
             res.setStatus(rs.getString("status"));
+            res.setLocationId(rs.getObject("location_id", UUID.class));
             return res;
         });
     }
@@ -149,6 +151,7 @@ public class MapPointSearchRepository {
             SELECT
                 mp.id,
                 mp.point_type,
+                mp.location_id,
                 ST_Y(mp.location) AS latitude,
                 ST_X(mp.location) AS longitude,
                 mp.address,
@@ -238,6 +241,7 @@ public class MapPointSearchRepository {
         List<MapPointDetailResponse> content = jdbcTemplate.query(dataSql.toString(), params, (rs, rowNum) -> {
             UUID id = rs.getObject("id", UUID.class);
             PointType pointType = PointType.valueOf(rs.getString("point_type"));
+            UUID locationId = rs.getObject("location_id", UUID.class);
             double latitude = rs.getDouble("latitude");
             double longitude = rs.getDouble("longitude");
             String address = rs.getString("address");
@@ -301,6 +305,7 @@ public class MapPointSearchRepository {
                     longitude,
                     address,
                     createdAt,
+                    locationId,
                     detail
             );
         });

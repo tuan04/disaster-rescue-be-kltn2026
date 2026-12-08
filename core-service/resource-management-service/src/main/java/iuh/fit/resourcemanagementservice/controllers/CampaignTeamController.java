@@ -23,8 +23,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -145,8 +147,26 @@ public class CampaignTeamController {
     @PatchMapping("/{id}")
     public ResponseEntity<ApiResponse<TeamResponse>> updateCampaignTeam(
             @PathVariable("id") UUID id,
+            @RequestHeader("X-User-Id") UUID actorId,
+            @RequestHeader("X-User-Role") String actorRole,
             @Valid @RequestBody UpdateTeamRequest request) {
-        TeamResponse response = campaignTeamService.updateTeam(id, request);
+        TeamResponse response = campaignTeamService.updateTeam(id, request, actorId, actorRole);
+        return ResponseEntity.ok(ApiResponse.success(response, "Cập nhật thông tin đội cứu hộ thành công"));
+    }
+
+    /**
+     * API Đội trưởng / Admin cập nhật tên, phương tiện và ảnh đại diện đội (Multipart Form-Data)
+     */
+    @RequireRoles({"LEADER", "RESCUER", "ADMIN", "COORDINATOR"})
+    @PatchMapping(value = "/{id}/profile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<TeamResponse>> updateCampaignTeamProfile(
+            @PathVariable("id") UUID id,
+            @RequestHeader("X-User-Id") UUID actorId,
+            @RequestHeader("X-User-Role") String actorRole,
+            @RequestParam(value = "teamName", required = false) String teamName,
+            @RequestParam(value = "vehicles", required = false) List<String> vehicles,
+            @RequestParam(value = "image", required = false) MultipartFile image) {
+        TeamResponse response = campaignTeamService.updateTeamProfile(id, teamName, vehicles, image, actorId, actorRole);
         return ResponseEntity.ok(ApiResponse.success(response, "Cập nhật thông tin đội cứu hộ thành công"));
     }
 

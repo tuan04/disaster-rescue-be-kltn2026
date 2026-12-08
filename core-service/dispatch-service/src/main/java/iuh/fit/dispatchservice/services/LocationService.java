@@ -17,6 +17,7 @@ import iuh.fit.dispatchservice.utils.LocationCode;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import iuh.fit.dispatchservice.repositories.LocationRepository;
+import iuh.fit.dispatchservice.repositories.MapPointRepository;
 import iuh.fit.dispatchservice.repositories.specifications.LocationSpecification;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +39,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class LocationService {
     private final LocationRepository locationRepository;
+    private final MapPointRepository mapPointRepository;
     private final UserGrpcClient userGrpcClient;
     private final GeometryFactory geometryFactory = new GeometryFactory(new PrecisionModel(), 4326);
 
@@ -62,7 +64,10 @@ public class LocationService {
                 .isActive(request.getIsActive() != null ? request.getIsActive() : Boolean.TRUE)
                 .build();
 
-        Location savedLocation = locationRepository.save(location);
+        Location savedLocation = locationRepository.saveAndFlush(location);
+        if (savedLocation.getBoundary() != null && Boolean.TRUE.equals(savedLocation.getIsActive())) {
+            mapPointRepository.assignLocationToUnassignedPointsWithinBoundary(savedLocation.getId());
+        }
         BusinessLog.afterCommit(log, "event=location_created service=dispatch-service locationId={}", savedLocation.getId());
         return mapToLocationPageResponse(savedLocation);
     }
@@ -93,7 +98,10 @@ public class LocationService {
             location.setIsActive(request.getIsActive());
         }
 
-        Location updatedLocation = locationRepository.save(location);
+        Location updatedLocation = locationRepository.saveAndFlush(location);
+        if (updatedLocation.getBoundary() != null && Boolean.TRUE.equals(updatedLocation.getIsActive())) {
+            mapPointRepository.assignLocationToUnassignedPointsWithinBoundary(updatedLocation.getId());
+        }
         BusinessLog.afterCommit(log, "event=location_updated service=dispatch-service locationId={}", updatedLocation.getId());
         return mapToLocationPageResponse(updatedLocation);
     }

@@ -93,17 +93,17 @@ public class AuthController {
                 : headerRefreshToken;
 
         if (actualRefreshToken == null || actualRefreshToken.trim().isEmpty()) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Refresh token is missing");
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Thiếu refresh token");
         }
 
         try {
             UUID userId = jwtUtils.extractRefreshUserId(actualRefreshToken);
             if (userId == null) {
-                throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid token payload: Missing User ID");
+                throw new BusinessException(ErrorCode.UNAUTHORIZED, "Token không hợp lệ: thiếu mã người dùng");
             }
 
             if (tokenRedisService.isTokenRevoked("refreshToken:" + userId, actualRefreshToken)) {
-                throw new BusinessException(ErrorCode.UNAUTHORIZED, "Refresh token has been revoked");
+                throw new BusinessException(ErrorCode.UNAUTHORIZED, "Refresh token đã bị thu hồi");
             }
 
             // Only use the verified token for identity; reload mutable claims from DB.
@@ -128,7 +128,7 @@ public class AuthController {
             log.info("event=tokens_refreshed service=user-service userId={}", userId);
             return ResponseEntity.ok(ApiResponse.success(loginResponse));
         } catch (io.jsonwebtoken.JwtException | IllegalArgumentException e) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid refresh token");
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Refresh token không hợp lệ");
         }
     }
 
@@ -167,14 +167,14 @@ public class AuthController {
         response.addHeader(HttpHeaders.SET_COOKIE, deleteCookie.toString());
 
         log.info("event=logout_completed service=user-service userId={}", userIdFromAccessToken);
-        return ResponseEntity.ok(ApiResponse.success(null, "Logout successful"));
+        return ResponseEntity.ok(ApiResponse.success(null, "Đăng xuất thành công"));
     }
 
     @PostMapping("/forgot-password/send-otp")
     public ResponseEntity<ApiResponse<?>> forgotPassword(@Validated @RequestBody ForgotPasswordRequest forgotPasswordRequest) {
         UserInfoResponse userInfoResponse = authService.forgotPasswordRequest(forgotPasswordRequest.getPhoneNumber());
         if (userInfoResponse != null) {
-            return ResponseEntity.ok(ApiResponse.success(userInfoResponse, "OTP sent successfully"));
+            return ResponseEntity.ok(ApiResponse.success(userInfoResponse, "Đã gửi mã OTP thành công"));
         }
         return null;
     }
@@ -184,14 +184,14 @@ public class AuthController {
         boolean isValidOtp = otpRedisService.verifyOtp("opt:" + otpVerificationRequest.getId(), otpVerificationRequest.getOtp());
         if (!isValidOtp) {
             log.warn("event=password_reset_otp_rejected service=user-service reason=invalid_otp");
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "Invalid OTP");
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Mã OTP không hợp lệ hoặc đã hết hạn");
         }
         String resetToken = jwtUtils.generateResetToken(otpVerificationRequest.getPhoneNumber(), otpVerificationRequest.getId());
         log.info("event=password_reset_otp_verified service=user-service userId={}", otpVerificationRequest.getId());
         ResetTokenResponse resetTokenResponse = ResetTokenResponse.builder()
                 .resetToken(resetToken)
                 .build();
-        return ResponseEntity.ok(ApiResponse.success(resetTokenResponse, "OTP verified successfully"));
+        return ResponseEntity.ok(ApiResponse.success(resetTokenResponse, "Xác thực mã OTP thành công"));
     }
 
     @PostMapping("/forgot-password/reset-password")
@@ -200,12 +200,12 @@ public class AuthController {
             @RequestHeader(value = "reset-token", required = true) String resetToken
     ) {
         if (jwtUtils.isTokenExpired(resetToken)) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, "Reset token is expired");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "Phiên đặt lại mật khẩu đã hết hạn");
         }
         UUID userId = jwtUtils.extractId(resetToken);
         boolean isReset = authService.resetPassword(userId, resetPasswordRequest);
         if (isReset) {
-            return ResponseEntity.ok(ApiResponse.success(null, "Password reset successfully"));
+            return ResponseEntity.ok(ApiResponse.success(null, "Đặt lại mật khẩu thành công"));
         }
         return null;
     }
@@ -215,11 +215,11 @@ public class AuthController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String bearerToken
     ) {
         if (!StringUtils.hasText(bearerToken) || !bearerToken.startsWith("Bearer ")) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Missing or invalid Authorization header");
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Thiếu hoặc sai định dạng header Authorization");
         }
         String accessToken = bearerToken.substring(7);
         if (jwtUtils.isTokenExpired(accessToken)) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, "Access token is expired");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "Access token đã hết hạn");
         }
         UUID userId = jwtUtils.extractId(accessToken);
         UserInfoResponse userInfoResponse = UserInfoResponse.builder()

@@ -21,7 +21,7 @@ public class OtpRateLimitService {
         if (!Boolean.TRUE.equals(acquired)) {
             throw new BusinessException(
                     ErrorCode.TOO_MANY_REQUESTS,
-                    "Please wait 60 seconds between OTP requests."
+                    "Vui lòng chờ 60 giây trước khi yêu cầu gửi lại mã OTP."
             );
         }
     }

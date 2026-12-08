@@ -16,4 +16,5 @@ public class MapPointRes {
     private String priority;
     private String subType;
     private String status;
+    private UUID locationId;
 }

@@ -62,7 +62,7 @@ public class UserServiceImpl implements UserService {
     public boolean upgradeToRescuerRequest(UUID userId,MultipartFile file) {
         User user = userRepository.findById(userId).orElse(null);
         if(user == null) {
-            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "User not found");
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng");
         }
 
         CCCDImageGrpcResponse request = integrationGrpcClient.extractCccd(file);
@@ -74,7 +74,7 @@ public class UserServiceImpl implements UserService {
         if (user.getRole() == RoleEnum.EMPLOYEE
                 && user.getVolunteerProfile() != null
                 && user.getVolunteerProfile().getVerifiedStatus() == VerifiedStatusEnum.VERIFIED) {
-            throw new BusinessException(ErrorCode.CONFLICT, "User is already an employee");
+            throw new BusinessException(ErrorCode.CONFLICT, "Tài khoản này đã là nhân viên / tình nguyện viên");
         }
 
         String birthDay = request.getBirthDay().strip();
@@ -107,7 +107,7 @@ public class UserServiceImpl implements UserService {
     public boolean upgradeToRescuerRequestAccept(UUID id) {
         User user = findUserById(id);
         if (user.getVolunteerProfile() == null) {
-            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Volunteer profile not found");
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy hồ sơ tình nguyện viên");
         }
         user.setRole(RoleEnum.EMPLOYEE);
         user.getVolunteerProfile().setCurrentRoleInTeam(RoleInTeamEnum.RESCUER);
@@ -145,7 +145,7 @@ public class UserServiceImpl implements UserService {
 
     private User findUserById(UUID userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "User not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng"));
     }
 
 
@@ -160,14 +160,14 @@ public class UserServiceImpl implements UserService {
         if (request.password() == null || request.password().isBlank()) {
             throw new BusinessException(
                     ErrorCode.INVALID_INPUT,
-                    "Password is required when creating a user"
+                    "Mật khẩu là bắt buộc khi tạo tài khoản mới"
             );
         }
 
         if (userRepository.existsByPhone(request.phone())) {
             throw new BusinessException(
                     ErrorCode.CONFLICT,
-                    "Phone number already exists"
+                    "Số điện thoại đã tồn tại"
             );
         }
 
@@ -197,7 +197,7 @@ public class UserServiceImpl implements UserService {
         if (phoneChanged && userRepository.existsByPhone(request.phone())) {
             throw new BusinessException(
                     ErrorCode.CONFLICT,
-                    "Phone number already exists"
+                    "Số điện thoại đã tồn tại"
             );
         }
 
@@ -216,7 +216,7 @@ public class UserServiceImpl implements UserService {
         if (employee && request.volunteerProfile() == null) {
             throw new BusinessException(
                     ErrorCode.INVALID_INPUT,
-                    "Volunteer profile is required for this role"
+                    "Vai trò này bắt buộc phải có hồ sơ tình nguyện viên"
             );
         }
 
@@ -283,7 +283,7 @@ public class UserServiceImpl implements UserService {
             log.warn("event=admin_user_save_rejected service=user-service reason=data_conflict");
             throw new BusinessException(
                     ErrorCode.CONFLICT,
-                    "User data conflicts with existing data"
+                    "Dữ liệu người dùng bị trùng lặp hoặc xung đột với dữ liệu hiện có"
             );
         }
     }

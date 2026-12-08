@@ -40,7 +40,7 @@ public class ItemController {
     /**
      * API Thêm mới Vật phẩm qua Multipart/Form-Data (hỗ trợ upload ảnh trực tiếp lên S3)
      */
-    @RequireRoles({"ADMIN", "COORDINATOR"})
+    @RequireRoles({"ADMIN"})
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<ItemResponse>> createItemWithImage(
             @Valid @ModelAttribute CreateItemRequest request,
@@ -53,7 +53,7 @@ public class ItemController {
     /**
      * API Cập nhật Vật phẩm qua Multipart/Form-Data (hỗ trợ upload ảnh mới lên S3)
      */
-    @RequireRoles({"ADMIN", "COORDINATOR"})
+    @RequireRoles({"ADMIN"})
     @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<ItemResponse>> updateItemWithImage(
             @PathVariable("id") UUID id,
@@ -67,7 +67,7 @@ public class ItemController {
     /**
      * API Xóa mềm Vật phẩm (chuyển isDeleted = true)
      */
-    @RequireRoles({"ADMIN", "COORDINATOR"})
+    @RequireRoles({"ADMIN"})
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteItem(
             @PathVariable("id") UUID id

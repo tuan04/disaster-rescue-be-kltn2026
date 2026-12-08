@@ -63,10 +63,10 @@ public class AuthServiceImpl implements AuthService {
         boolean isValidOtp = otpRedisService.verifyOtp("opt:" + request.getId(), request.getOtp());
         if (!isValidOtp) {
             log.warn("event=registration_otp_rejected service=user-service reason=invalid_otp");
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "Invalid OTP");
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Mã OTP không hợp lệ hoặc đã hết hạn");
         }
         User existingUser = userRepository.findById(request.getId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "User not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng"));
         existingUser.setValidated(true);
         userRepository.save(existingUser);
         BusinessLog.afterCommit(log, "event=registration_verified service=user-service userId={}", existingUser.getId());
@@ -84,14 +84,14 @@ public class AuthServiceImpl implements AuthService {
         if (user == null) {
             loginAttemptRedisService.recordFailure(phone);
             log.warn("event=login_rejected service=user-service reason=invalid_credentials");
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid phone number or password");
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Số điện thoại hoặc mật khẩu không chính xác");
         }
         boolean isPasswordMatch = passwordEncoder.matches(request.getPassword(), user.getPassword());
 
         if (!isPasswordMatch) {
             loginAttemptRedisService.recordFailure(phone);
             log.warn("event=login_rejected service=user-service reason=invalid_credentials");
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid phone number or password");
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Số điện thoại hoặc mật khẩu không chính xác");
         }
         loginAttemptRedisService.reset(phone);
         log.info("event=credentials_verified service=user-service userId={}", user.getId());
@@ -104,7 +104,7 @@ public class AuthServiceImpl implements AuthService {
     public UserInfoResponse getUserInfoForRefresh(UUID userId) {
         User user = userRepository.findById(userId)
                 .filter(existing -> !existing.isDeleted())
-                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "User not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "Không tìm thấy người dùng"));
         return toUserInfo(user);
     }
 
@@ -123,7 +123,7 @@ public class AuthServiceImpl implements AuthService {
     public UserInfoResponse forgotPasswordRequest(String phone) {
         User user = userRepository.findByPhone(phone);
         if (user == null) {
-            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Phone number not found");
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy số điện thoại trong hệ thống");
         }
 
         otpRateLimitService.acquireForgotPasswordPermit(user.getPhone());
@@ -143,9 +143,9 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public Boolean resetPassword(UUID id, ResetPasswordRequest request) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "User not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng"));
         if (!request.getPassword().equals(request.getConfirmPassword())) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "Password and confirm password do not match");
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Mật khẩu và xác nhận mật khẩu không khớp");
         }
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         userRepository.save(user);
@@ -156,10 +156,10 @@ public class AuthServiceImpl implements AuthService {
     private void validateRegister(CitizenRegisterRequest request) {
         boolean existsByPhone = userRepository.existsByPhone(request.getPhone());
         if (existsByPhone) {
-            throw new BusinessException(ErrorCode.CONFLICT, "Phone number already exists");
+            throw new BusinessException(ErrorCode.CONFLICT, "Số điện thoại đã được đăng ký");
         }
         if (!request.getPassword().equals(request.getConfirmPassword())) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "Password and confirm password do not match");
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "Mật khẩu và xác nhận mật khẩu không khớp");
         }
     }
 

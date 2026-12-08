@@ -40,7 +40,7 @@ public class LoginAttemptRedisService {
                 && Long.parseLong(value) >= MAX_FAILURES) {
             throw new BusinessException(
                     ErrorCode.TOO_MANY_REQUESTS,
-                    "Too many failed login attempts. Please try again later."
+                    "Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau."
             );
         }
     }

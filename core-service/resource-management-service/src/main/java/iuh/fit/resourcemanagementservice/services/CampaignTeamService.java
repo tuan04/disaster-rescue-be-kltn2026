@@ -32,6 +32,10 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.Locale;
 
 import iuh.fit.common.grpc.UserInfoGrpcResponse;
 import iuh.fit.resourcemanagementservice.client.UserGrpcClient;
@@ -60,6 +64,7 @@ public class CampaignTeamService {
     private final CampaignTeamMapper campaignTeamMapper;
     private final UserGrpcClient userGrpcClient;
     private final RedisService redisService;
+    private final S3Service s3Service;
     private final LocationEventProducer locationEventProducer;
     private final TeamEventProducer teamEventProducer;
     private final TransactionTemplate transactionTemplate;
@@ -304,17 +309,63 @@ public class CampaignTeamService {
      * Chỉ cập nhật các trường được truyền lên (khác null).
      */
     @Transactional
-    public TeamResponse updateTeam(UUID id, UpdateTeamRequest request) {
+    public TeamResponse updateTeam(UUID id, UpdateTeamRequest request, UUID actorId, String actorRole) {
+        return applyTeamUpdate(id, request.teamName(), request.vehicles(), null, actorId, actorRole);
+    }
+
+    @Transactional
+    public TeamResponse updateTeamProfile(
+            UUID id,
+            String teamName,
+            List<String> vehicles,
+            MultipartFile image,
+            UUID actorId,
+            String actorRole) {
+        return applyTeamUpdate(id, teamName, vehicles, image, actorId, actorRole);
+    }
+
+    private TeamResponse applyTeamUpdate(
+            UUID id,
+            String teamName,
+            List<String> vehicles,
+            MultipartFile image,
+            UUID actorId,
+            String actorRole) {
+        requireAuthenticatedUser(actorId);
         CampaignTeam existingTeam = findTeamForUpdate(id);
 
-        if (request.vehicles() != null) {
-            existingTeam.setVehicles(new ArrayList<>(request.vehicles()));
+        String normalizedRole = actorRole == null ? "" : actorRole.trim().toUpperCase(Locale.ROOT);
+        if (normalizedRole.startsWith("ROLE_")) {
+            normalizedRole = normalizedRole.substring("ROLE_".length());
         }
-        if (request.teamName() != null) {
-            existingTeam.setTeamName(request.teamName().trim());
+        if (!"ADMIN".equals(normalizedRole)) {
+            requireLeader(existingTeam, actorId, "Chỉ Đội trưởng mới có quyền cập nhật thông tin đội");
+        }
+        requireNotDisbanded(existingTeam, "Đội đã giải tán, không thể cập nhật thông tin");
+
+        if (vehicles != null) {
+            existingTeam.setVehicles(new ArrayList<>(vehicles));
+        }
+        if (teamName != null) {
+            String trimmedName = teamName.trim();
+            if (trimmedName.isEmpty()) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT, "Tên đội cứu hộ không được để trống");
+            }
+            if (trimmedName.length() > 255) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT, "Tên đội không được vượt quá 255 ký tự");
+            }
+            existingTeam.setTeamName(trimmedName);
+        }
+        if (image != null && !image.isEmpty()) {
+            try {
+                String imageUrl = s3Service.uploadFile(image);
+                existingTeam.setImageUrl(imageUrl);
+            } catch (IOException e) {
+                throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, "Lỗi khi tải ảnh đội lên hệ thống");
+            }
         }
         CampaignTeam updatedTeam = campaignTeamRepository.save(existingTeam);
-        BusinessLog.afterCommit(log, "event=team_updated service=resource-management-service teamId={}", id);
+        BusinessLog.afterCommit(log, "event=team_updated service=resource-management-service teamId={} userId={}", id, actorId);
         return campaignTeamMapper.toResponse(updatedTeam);
     }
 

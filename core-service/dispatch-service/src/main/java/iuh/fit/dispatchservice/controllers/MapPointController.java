@@ -77,10 +77,11 @@ public class MapPointController {
 
     @PostMapping("/warehouses")
     public ResponseEntity<ApiResponse<MapPointDetailResponse>> createWarehouseMapPoint(
-            @Valid @RequestBody CreateWarehouseRequest request
+            @Valid @RequestBody CreateWarehouseRequest request,
+            @AuthenticationPrincipal Jwt jwt
     ) {
         return ResponseEntity.ok(ApiResponse.success(
-                mapPointService.createWarehouseMapPoint(request),
+                mapPointService.createWarehouseMapPoint(request, extractActorId(jwt), extractActorRole(jwt)),
                 "Tạo điểm kho cứu trợ thành công"
         ));
     }
@@ -100,10 +101,11 @@ public class MapPointController {
 
     @PostMapping("/safe-points")
     public ResponseEntity<ApiResponse<MapPointDetailResponse>> createSafeMapPoint(
-            @Valid @RequestBody CreateSafePointRequest request
+            @Valid @RequestBody CreateSafePointRequest request,
+            @AuthenticationPrincipal Jwt jwt
     ) {
         return ResponseEntity.ok(ApiResponse.success(
-                mapPointService.createSafeMapPoint(request),
+                mapPointService.createSafeMapPoint(request, extractActorId(jwt), extractActorRole(jwt)),
                 "Tạo điểm an toàn thành công"
         ));
     }

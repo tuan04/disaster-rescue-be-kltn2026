@@ -352,6 +352,7 @@ public class AssignmentService {
                             lng,
                             address,
                             createdAt,
+                            mp != null ? mp.getLocationId() : null,
                             rescue != null ? mapPointMapper.toResDTO(rescue) : null
                     );
                 })

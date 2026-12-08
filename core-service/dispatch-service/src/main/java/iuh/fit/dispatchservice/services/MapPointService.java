@@ -138,12 +138,13 @@ public class MapPointService {
                 mapPointMapper.toLongitude(point.getLocation()),
                 point.getAddress(),
                 point.getCreatedAt(),
+                point.getLocationId(),
                 detail
         );
     }
 
     @Transactional
-    public MapPointDetailResponse createWarehouseMapPoint(CreateWarehouseRequest request) {
+    public MapPointDetailResponse createWarehouseMapPoint(CreateWarehouseRequest request, UUID actorId, String actorRole) {
         Point point = null;
         UUID matchedLocationId = null;
 
@@ -164,6 +165,7 @@ public class MapPointService {
                 .locationId(matchedLocationId)
                 .isVisible(true)
                 .build();
+        validateCoordinatorLocationScope(mapPoint, actorId, actorRole);
         MapPoint savedMapPoint = mapPointRepository.save(mapPoint);
 
         Warehouse warehouse = Warehouse.builder()
@@ -189,6 +191,7 @@ public class MapPointService {
                 mapPointMapper.toLongitude(savedMapPoint.getLocation()),
                 savedMapPoint.getAddress(),
                 savedMapPoint.getCreatedAt(),
+                savedMapPoint.getLocationId(),
                 mapPointMapper.toResDTO(savedWarehouse)
         );
     }
@@ -215,7 +218,7 @@ public class MapPointService {
     }
 
     @Transactional
-    public MapPointDetailResponse createSafeMapPoint(CreateSafePointRequest request) {
+    public MapPointDetailResponse createSafeMapPoint(CreateSafePointRequest request, UUID actorId, String actorRole) {
         Point point = null;
         UUID matchedLocationId = null;
 
@@ -236,6 +239,7 @@ public class MapPointService {
                 .locationId(matchedLocationId)
                 .isVisible(true)
                 .build();
+        validateCoordinatorLocationScope(mapPoint, actorId, actorRole);
         MapPoint savedMapPoint = mapPointRepository.save(mapPoint);
 
         SafePoint safePoint = SafePoint.builder()
@@ -262,6 +266,7 @@ public class MapPointService {
                 mapPointMapper.toLongitude(savedMapPoint.getLocation()),
                 savedMapPoint.getAddress(),
                 savedMapPoint.getCreatedAt(),
+                savedMapPoint.getLocationId(),
                 mapPointMapper.toResDTO(savedSafePoint)
         );
     }
@@ -379,6 +384,7 @@ public class MapPointService {
                 mapPointMapper.toLongitude(savedMapPoint.getLocation()),
                 savedMapPoint.getAddress(),
                 savedMapPoint.getCreatedAt(),
+                savedMapPoint.getLocationId(),
                 mapPointMapper.toResDTO(savedHazardReport)
         );
     }
@@ -591,6 +597,7 @@ public class MapPointService {
                     lng,
                     address,
                     createdAt,
+                    mp != null ? mp.getLocationId() : null,
                     mapPointMapper.toResDTO(rescue)
             );
         });

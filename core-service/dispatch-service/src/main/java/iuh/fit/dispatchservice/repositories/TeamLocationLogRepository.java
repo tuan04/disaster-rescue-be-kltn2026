@@ -10,8 +10,8 @@ import java.util.UUID;
 
 public interface TeamLocationLogRepository extends JpaRepository<TeamLocationLog, Long> {
 
-    List<TeamLocationLog> findByAssignmentIdOrderByStartedAtAscIdAsc(UUID assignmentId);
+    List<TeamLocationLog> findByAssignment_IdOrderByStartedAtAscIdAsc(UUID assignmentId);
 
-    @Query("SELECT COALESCE(SUM(t.distanceMeters), 0.0) FROM TeamLocationLog t WHERE t.assignmentId = :assignmentId")
+    @Query("SELECT COALESCE(SUM(t.distanceMeters), 0.0) FROM TeamLocationLog t WHERE t.assignment.id = :assignmentId")
     Double sumDistanceMetersByAssignmentId(@Param("assignmentId") UUID assignmentId);
 }

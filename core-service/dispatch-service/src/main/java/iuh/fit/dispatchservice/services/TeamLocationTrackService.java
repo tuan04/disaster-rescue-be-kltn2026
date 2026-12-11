@@ -158,7 +158,7 @@ public class TeamLocationTrackService {
             }
             // Lưu DB thành công trước rồi mới cắt Redis để không mất điểm GPS nếu DB lỗi.
             // LTRIM (N - 1) -1 giữ lại đúng điểm nối cuối cùng và mọi điểm mới được RPUSH trong lúc đang lưu DB.
-            saveLineStringSegment(campaignTeamId, assignmentId, rawPoints);
+            saveLineStringSegment(assignmentId, rawPoints);
             stringRedisTemplate.opsForList().trim(bufKey, rawPoints.size() - 1L, -1L);
         } catch (Exception ex) {
             log.warn("event=team_tracking_intermediate_flush_failed service=dispatch-service teamId={} assignmentId={} errorType={}",
@@ -187,7 +187,7 @@ public class TeamLocationTrackService {
             try {
                 if (lockToken != null) {
                     List<String> remainingPoints = stringRedisTemplate.opsForList().range(bufKey, 0, -1);
-                    saveLineStringSegment(campaignTeamId, assignmentId, remainingPoints);
+                    saveLineStringSegment(assignmentId, remainingPoints);
                 } else {
                     log.warn("event=team_tracking_lock_not_acquired service=dispatch-service teamId={} assignmentId={}",
                             campaignTeamId, assignmentId);
@@ -256,7 +256,7 @@ public class TeamLocationTrackService {
         }
     }
 
-    private void saveLineStringSegment(UUID campaignTeamId, UUID assignmentId, List<String> rawPoints) {
+    private void saveLineStringSegment(UUID assignmentId, List<String> rawPoints) {
         if (rawPoints == null || rawPoints.size() < 2) {
             return;
         }
@@ -299,8 +299,7 @@ public class TeamLocationTrackService {
         LocalDateTime endedAt = toLocalDateTime(points.get(points.size() - 1).epochMs());
 
         TeamLocationLog logEntity = TeamLocationLog.builder()
-                .campaignTeamId(campaignTeamId)
-                .assignmentId(assignmentId)
+                .assignment(assignmentRepository.getReferenceById(assignmentId))
                 .lineString(lineString)
                 .distanceMeters(totalDistance)
                 .startedAt(startedAt)

@@ -6,15 +6,11 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.locationtech.jts.geom.LineString;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(
         name = "team_location_log",
-        indexes = {
-                @Index(name = "idx_tll_campaign_team_id", columnList = "campaign_team_id"),
-                @Index(name = "idx_tll_assignment_id", columnList = "assignment_id")
-        }
+        indexes = @Index(name = "idx_tll_assignment_id", columnList = "assignment_id")
 )
 @Getter
 @Setter
@@ -28,11 +24,10 @@ public class TeamLocationLog {
     @SequenceGenerator(name = "location_log_seq", sequenceName = "team_location_log_id_seq", allocationSize = 50)
     private Long id;
 
-    @Column(name = "campaign_team_id", nullable = false)
-    private UUID campaignTeamId;
-
-    @Column(name = "assignment_id", nullable = false)
-    private UUID assignmentId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "assignment_id", nullable = false,
+            foreignKey = @ForeignKey(name = "fk_team_location_log_assignment"))
+    private Assignment assignment;
 
     @Column(name = "geom", columnDefinition = "geometry(LineString, 4326)", nullable = false)
     private LineString lineString;

@@ -617,7 +617,7 @@ public class AssignmentService {
         MapPoint mp = rescue != null ? rescue.getMapPoint() : null;
         Point loc = mp != null ? mp.getLocation() : null;
 
-        List<TeamLocationLog> segments = teamLocationLogRepository.findByAssignmentIdOrderByStartedAtAscIdAsc(assignmentId);
+        List<TeamLocationLog> segments = teamLocationLogRepository.findByAssignment_IdOrderByStartedAtAscIdAsc(assignmentId);
         List<List<Double>> coordinates = new ArrayList<>();
         double fallbackDistanceMeters = 0.0;
         LocalDateTime startedAt = null;

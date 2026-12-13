@@ -95,7 +95,7 @@ public class MapPointService {
                         new BusinessException(ErrorCode.RESOURCE_NOT_FOUND)
                 );
         boolean hasVoted = voterKey != null && !voterKey.isBlank()
-                && hazardResolveVoteRepository.existsByHazardIdAndVoterKey(id, voterKey);
+                && hazardResolveVoteRepository.existsByHazardReport_IdAndVoterKey(id, voterKey);
         return mapPointMapper.toResDTO(hazard, hasVoted);
     }
 
@@ -472,7 +472,7 @@ public class MapPointService {
             BusinessLog.afterCommit(log, "event=hazard_resolve_voted service=dispatch-service hazardId={}", hazardId);
         }
 
-        int totalVotes = (int) hazardResolveVoteRepository.countByHazardId(hazardId);
+        int totalVotes = (int) hazardResolveVoteRepository.countByHazardReport_Id(hazardId);
         hazardReport.setResolveVoteCount(totalVotes);
         return mapPointMapper.toResDTO(hazardReport, true);
     }

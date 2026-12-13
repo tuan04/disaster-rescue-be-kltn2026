@@ -1,0 +1,78 @@
+@startdot login-flow
+digraph LoginFlow {
+  graph [charset="UTF-8", rankdir=TB, splines=ortho, nodesep=0.75, ranksep=0.35,
+    bgcolor="white", pad="0.4", fontname="Arial",
+    _background="c 7 -#657168 C 7 -#FFFFFF P 4 8.0 8.0 1763.6 8.0 1763.6 775.0 8.0 775.0 C 7 -#4C594D P 4 8.0 8.0 246.0 8.0 246.0 775.0 8.0 775.0 S 15 -setlinewidth(1) L 2 8.0 589.5 1763.6 589.5 L 2 8.0 391.5 1763.6 391.5 L 2 8.0 193.5 1763.6 193.5"];
+  node [shape=box, style="rounded,filled", fillcolor="#FAFAF4", color="#59645A",
+    fontname="Arial", fontsize=13, fixedsize=true, width=3.3, height=1.6, penwidth=1.2];
+  edge [color="#59645A", fontname="Arial", fontsize=12, penwidth=1.5, arrowsize=0.85];
+
+  subgraph cluster_client {
+    graph [label="", color="transparent", penwidth=0, bgcolor="transparent", margin=0];
+    {rank=same;
+      C [label="Người dùng / Client", style=filled, height=2.4, fillcolor="#4C594D", fontcolor=white];
+      c_form [label="Nhập SĐT và mật khẩu\nNhấn Đăng nhập\nPOST /api/v1/auth/login"];
+      c_error [label="Hiển thị lỗi\nKiểm tra thông tin\nhoặc thử lại sau", fillcolor="#FFF0E4"];
+      c3 [label="", style=invis];
+      c_receive [label="Đăng nhập thành công\nNhận JWT và thông tin tài khoản", fillcolor="#E2EEDB"];
+      c_api [label="", style=invis];
+    }
+    C -> c_form -> c_error -> c3 -> c_receive -> c_api [style=invis, weight=100];
+  }
+  subgraph cluster_gateway {
+    graph [label="", color="transparent", penwidth=0, bgcolor="transparent", margin=0];
+    {rank=same;
+      G [label="API Gateway", style=filled, height=2.4, fillcolor="#4C594D", fontcolor=white];
+      g_login [label="Chuyển yêu cầu đăng nhập\nđến User Service\nKhông yêu cầu JWT"];
+      g2 [label="", style=invis];
+      g3 [label="", style=invis];
+      g_result [label="", style=invis];
+      g_verify [label="", style=invis];
+    }
+    G -> g_login -> g2 -> g3 -> g_result -> g_verify [style=invis, weight=100];
+  }
+  subgraph cluster_user_service {
+    graph [label="", color="transparent", penwidth=0, bgcolor="transparent", margin=0];
+    {rank=same;
+      S [label="User Service", style=filled, height=2.4, fillcolor="#4C594D", fontcolor=white];
+      s_check [shape=diamond, fillcolor="#FFAD66", label="Dữ liệu hợp lệ\nvà chưa bị giới hạn\nđăng nhập?"];
+      s_password [shape=diamond, fillcolor="#FFAD66", label="Tài khoản tồn tại\nvà BCrypt.matches\nđúng mật khẩu?"];
+      s_claims [label="Xóa bộ đếm sai trong Redis\nLấy thông tin tài khoản\nChuẩn bị Access Token\nvà Refresh Token"];
+      s_sign [label="RSA Private Key\nKý JWT bằng RS256\nRSA PKCS#1 v1.5 + SHA-256\nKý token, không mã hóa payload", fillcolor="#E7F0FA", color="#507CA2"];
+      s_return [label="Trả JSON: accessToken,\nrefreshToken\nWEB: thêm cookie refreshToken\nHttpOnly"];
+    }
+    S -> s_check [style=invis, weight=100];
+    s_check -> s_password [xlabel="Có", weight=100];
+    s_password -> s_claims [xlabel="Có", weight=100];
+    s_claims -> s_sign -> s_return [weight=100];
+  }
+  subgraph cluster_data {
+    graph [label="", color="transparent", penwidth=0, bgcolor="transparent", margin=0];
+    {rank=same;
+      D [label="Dữ liệu / Khóa", style=filled, height=2.4, fillcolor="#4C594D", fontcolor=white];
+      d_redis [shape=cylinder, label="Redis\nĐếm đăng nhập sai theo SĐT\nTừ 5 lần: chặn trong cửa sổ\n15 phút kể từ lần sai đầu"];
+      d_db [shape=cylinder, label="PostgreSQL\nTài khoản và mật khẩu\nđã băm BCrypt có salt\nKhông giải mã mật khẩu"];
+      d_payload [label="", style=invis];
+      d_private [label="RSA Private Key\nChỉ User Service giữ để ký\nrsa.private-key-path\nKhông gửi về client"];
+      d_public [label="", style=invis];
+    }
+    D -> d_redis -> d_db -> d_payload -> d_private -> d_public [style=invis, weight=100];
+  }
+  C -> G -> S -> D [style=invis, weight=100];
+  c_form -> g_login -> s_check -> d_redis [style=invis, weight=100];
+  c_error -> g2 -> s_password -> d_db [style=invis, weight=100];
+  c3 -> g3 -> s_claims -> d_payload [style=invis, weight=100];
+  c_receive -> g_result -> s_sign -> d_private [style=invis, weight=100];
+  c_api -> g_verify -> s_return -> d_public [style=invis, weight=100];
+
+  c_form -> g_login [constraint=false];
+  g_login -> s_check [constraint=false];
+  s_check -> d_redis [constraint=false, dir=both, style=dashed];
+  s_password -> d_db [constraint=false, dir=both, style=dashed];
+  s_check -> c_error [constraint=false, color="#C27838", xlabel="Không: lỗi dữ liệu / 429"];
+  s_password -> c_error [constraint=false, color="#C27838", xlabel="Không: tăng bộ đếm sai, lỗi 401"];
+  d_private -> s_sign [constraint=false, color="#507CA2", style=dashed];
+  s_return -> c_receive [constraint=false];
+
+}
+@enddot

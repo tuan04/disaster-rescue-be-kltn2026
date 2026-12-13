@@ -1,0 +1,175 @@
+@startuml
+top to bottom direction
+
+hide circle
+hide empty methods
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 5
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 40
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+skinparam class {
+  BackgroundColor #FFE2BD
+  BorderColor #555555
+  ArrowColor #555555
+  FontColor #111827
+  FontStyle bold
+  FontSize 13
+  AttributeFontSize 12
+}
+
+entity "safe_points" as SafePoint {
+  {field} id : uuid <<PK, FK>> NOT NULL
+  {field} code : varchar(32) <<UNIQUE>> NOT NULL
+  {field} name : varchar(255)
+  {field} safe_point_type : varchar(255)
+  {field} contact_phone : varchar(255)
+  {field} is_active : boolean DEFAULT true
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "locations" as Location {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} code : varchar(48) <<UNIQUE>> NOT NULL
+  {field} user_id : uuid
+  {field} name : varchar(255)
+  {field} boundary : geometry(Polygon, 4326)
+  {field} radius_meters : integer DEFAULT 5000
+  {field} status : varchar(20)
+  {field} is_active : boolean
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+' idx_dispatch_social_outbox_due (publish_state, publish_next_at, event_id)
+entity "dispatch_social_outbox" as DispatchSocialOutbox {
+  {field} event_id : uuid <<PK>> NOT NULL
+  {field} topic : varchar(255) NOT NULL
+  {field} message_key : text NOT NULL
+  {field} payload : text NOT NULL
+  {field} publish_state : varchar(20) NOT NULL
+  {field} publish_next_at : timestamptz
+  {field} published_at : timestamptz
+  {field} last_publish_error : text
+  {field} created_at : timestamptz NOT NULL
+}
+
+entity "hazard_reports" as HazardReport {
+  {field} id : uuid <<PK, FK>> NOT NULL
+  {field} code : varchar(32) <<UNIQUE>> NOT NULL
+  {field} reporter_id : uuid
+  {field} reporter_phone : varchar(20)
+  {field} hazard_type : varchar(255)
+  {field} description : text
+  {field} image_urls : text[]
+  {field} status : varchar(255)
+  {field} radius_meters : integer
+  {field} resolve_vote_count : integer DEFAULT 0
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "map_points" as MapPoint {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} point_type : varchar(255)
+  {field} address : varchar(255)
+  {field} location : geometry(Point, 4326)
+  {field} is_visible : boolean DEFAULT true
+  {field} location_id : uuid <<REF>>
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "rescue_requests" as RescueRequest {
+  {field} id : uuid <<PK, FK>> NOT NULL
+  {field} code : varchar(32) <<UNIQUE>> NOT NULL
+  {field} reporter_id : uuid <<INDEX>>
+  {field} reporter_device_id : varchar(128)
+  {field} reporter_phone : varchar(10)
+  {field} content : text
+  {field} emergency_level : varchar(255)
+  {field} complete_at : timestamp
+  {field} safe_at : timestamp
+  {field} status : varchar(255)
+  {field} source : varchar(255)
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+  {field} ai_evaluation : text
+}
+
+entity "social_rescue_receipts" as SocialRescueReceipt {
+  {field} external_id : text <<PK>> NOT NULL
+  {field} approval_event_id : uuid NOT NULL
+  {field} rescue_request_id : uuid <<FK, UNIQUE>>
+  {field} received_at : timestamptz NOT NULL
+}
+
+' UNIQUE (hazard_id, voter_key)
+entity "hazard_resolve_votes" as HazardResolveVote {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} hazard_id : uuid <<FK, INDEX>> NOT NULL
+  {field} voter_key : varchar(128) NOT NULL
+  {field} created_at : timestamp NOT NULL
+}
+
+entity "warehouses" as Warehouse {
+  {field} id : uuid <<PK, FK>> NOT NULL
+  {field} code : varchar(32) <<UNIQUE>> NOT NULL
+  {field} name : varchar(255)
+  {field} manager_phone : varchar(255)
+  {field} is_active : boolean DEFAULT true
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "assignments" as Assignment {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} request_id : uuid <<FK>> NOT NULL
+  {field} campaign_team_id : uuid <<INDEX>>
+  {field} assigned_team_name : varchar(255)
+  {field} leader_phone : varchar(255)
+  {field} status : varchar(255)
+  {field} assigned_at : timestamp
+  {field} responded_at : timestamp
+  {field} completed_at : timestamp
+  {field} distance_meters : double precision
+  {field} notes : text
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "team_location_log" as TeamLocationLog {
+  {field} id : bigint <<PK>> NOT NULL
+  {field} assignment_id : uuid <<FK, INDEX>> NOT NULL
+  {field} geom : geometry(LineString, 4326) NOT NULL
+  {field} distance_meters : double precision NOT NULL
+  {field} started_at : timestamp NOT NULL
+  {field} ended_at : timestamp NOT NULL
+  {field} recorded_at : timestamp NOT NULL
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+' Quan hệ JPA dùng nét liền, tham chiếu UUID dùng nét đứt.
+Location |o.down.o{ MapPoint
+MapPoint ||-up-o| SafePoint
+MapPoint ||-down-o| Warehouse
+MapPoint ||-left-o| HazardReport
+MapPoint ||-right-o| RescueRequest
+HazardReport ||-down-o{ HazardResolveVote
+RescueRequest ||-down-o{ Assignment
+RescueRequest |o-right-o| SocialRescueReceipt
+Assignment ||-right-o{ TeamLocationLog
+
+' Căn vị trí các bảng khi in A4 ngang.
+DispatchSocialOutbox -[hidden]down- SocialRescueReceipt
+Location -[hidden]right- SafePoint
+SafePoint -[hidden]right- DispatchSocialOutbox
+HazardResolveVote -[hidden]right- Warehouse
+Warehouse -[hidden]right- Assignment
+@enduml

@@ -1,0 +1,106 @@
+@startuml
+left to right direction
+hide circle
+hide empty methods
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam linetype ortho
+skinparam nodesep 25
+skinparam ranksep 35
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam class {
+  BackgroundColor #FFE2BD
+  BorderColor #555555
+  ArrowColor #555555
+  FontColor #111111
+  FontSize 12
+  AttributeFontSize 11
+}
+' External service UUIDs are scalar references, not local foreign keys.
+entity "campaigns" as Campaign {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} code : varchar(48) <<UNIQUE>> NOT NULL
+  {field} name : varchar(255) NOT NULL
+  {field} start_date : date NOT NULL
+  {field} end_date : date
+  {field} status : varchar(20) NOT NULL
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "campaign_teams" as Team {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} code : varchar(48) <<UNIQUE>> NOT NULL
+  {field} campaign_id : uuid <<FK>> NOT NULL
+  {field} status : varchar(20) NOT NULL
+  {field} approval_status : varchar(20) NOT NULL
+  {field} requested_at : timestamp NOT NULL
+  {field} reviewed_at : timestamp
+  {field} reviewed_by : uuid
+  {field} rejection_reason : varchar(255)
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+  {field} vehicles : text[]
+  {field} team_name : varchar(255)
+  {field} image_url : varchar(255)
+  {field} leader_id : uuid NOT NULL
+  {field} leader_name : varchar(255)
+  {field} leader_phone : varchar(15) NOT NULL
+}
+
+' UNIQUE (campaign_team_id, member_id)
+entity "campaign_members" as Member {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} campaign_team_id : uuid <<FK>>
+  {field} member_id : uuid <<INDEX>>
+  {field} role_in_team : varchar(20) NOT NULL
+  {field} membership_status : varchar(20) NOT NULL
+  {field} membership_type : varchar(20) NOT NULL
+  {field} phone : varchar(20) <<INDEX>> NOT NULL
+  {field} full_name : varchar(100) NOT NULL
+  {field} sex : varchar(10)
+  {field} avatar_url : varchar(255)
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "items" as Item {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} code : varchar(48) <<UNIQUE>> NOT NULL
+  {field} name : varchar(255)
+  {field} image_url : varchar(255)
+  {field} unit : varchar(255)
+  {field} is_deleted : boolean
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "campaign_warehouse_inventory" as WarehouseInventory {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} warehouse_id : uuid NOT NULL
+  {field} item_id : uuid <<FK>> NOT NULL
+  {field} quantity : integer
+  {field} is_deleted : boolean
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "team_mobile_inventory" as MobileInventory {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} campaign_team_id : uuid <<FK>>
+  {field} item_id : uuid <<FK>>
+  {field} current_quantity : integer
+  {field} is_deleted : boolean
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+Campaign ||-right-o{ Team
+Team |o-right-o{ Member
+Team |o-down-o{ MobileInventory
+Item ||-left-o{ WarehouseInventory
+Item |o-right-o{ MobileInventory
+@enduml
+

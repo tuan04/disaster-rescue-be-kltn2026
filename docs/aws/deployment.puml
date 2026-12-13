@@ -1,0 +1,157 @@
+@startuml deployment
+' ==============================================================================
+' DISASTER RESCUE SYSTEM - AWS CLOUD INFRASTRUCTURE DEPLOYMENT DIAGRAM
+' Chi tiết toàn bộ kiến trúc VPC, 5 Auto Scaling Groups, Subnets, Routing,
+' RDS PostgreSQL, S3, NAT Gateway và từng luồng Inbound / Outbound
+' Cấu hình chính xác theo mã nguồn Terraform (d:\KLTN\DoAn\terraform)
+' ==============================================================================
+
+top to bottom direction
+skinparam dpi 200
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam titleFontSize 18
+skinparam titleFontStyle bold
+skinparam titleFontColor #0F172A
+skinparam packageStyle rectangle
+skinparam roundcorner 8
+skinparam nodesep 28
+skinparam ranksep 22
+skinparam padding 6
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.3
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #0F172A
+skinparam packageBorderColor #94A3B8
+skinparam rectangleBorderColor #64748B
+skinparam databaseBorderColor #16A34A
+skinparam storageBorderColor #D97706
+skinparam linetype ortho
+
+title HỆ THỐNG CỨU HỘ THẢM HỌA (DISASTER RESCUE) - KIẾN TRÚC TRIỂN KHAI AWS\n<size:12>Terraform IaC • 1 VPC • 5 Subnets • 5 Auto Scaling Groups • RDS PostgreSQL • S3 • NAT Gateway</size>
+
+' --- EXTERNAL ENTITIES ---
+actor "Người dân / Đội cứu hộ\n(Web / Mobile App)" as client #0284C7
+cloud "INTERNET CÔNG CỘNG\n(Facebook Graph API, Goong Maps, Zalo OTP, Docker Hub)" as internet #E2E8F0
+
+package "AWS Cloud (Region: ap-southeast-1 · Singapore • Account ID: 591312851639)" as aws #F8FAFC {
+
+  package "Amazon VPC: disaster-rescue-vpc (10.0.0.0/16 • DNS Hostnames: Enabled)" as vpc #FFFFFF {
+
+    ' --- TẦNG GATEWAYS & ROUTING ---
+    package "TẦNG KẾT NỐI & GATEWAY" as tier_gw #F1F5F9 {
+      rectangle "<b>INTERNET GATEWAY (IGW)</b>\ndisaster-rescue-igw\nCổng kết nối Internet công cộng 2 chiều" as igw #BAE6FD
+      rectangle "<b>VPC S3 GATEWAY ENDPOINT</b>\ncom.amazonaws.ap-southeast-1.s3\nĐịnh tuyến nội bộ sang S3 qua Route Table (Prefix List)" as s3_endpoint #FEF08A
+    }
+
+    ' --- PHÂN VÙNG PUBLIC & APPLICATION ---
+    package "VÙNG PUBLIC & NGHIỆP VỤ ỨNG DỤNG" as tier_app #EFF6FF {
+
+      rectangle "<b>PUBLIC SUBNET · 10.0.1.0/24 (AZ: ap-southeast-1a)</b>\nRoute Table: disaster-rescue-public-rt (0.0.0.0/0 → IGW)\n───────────────────────────────────────────────────\n<b>ASG-1: disaster-rescue-platform-asg (Min=1, Desired=1, Max=1)</b>\nLaunch Template: t3.micro (Amazon Linux 2023 Nitro) • EIP: disaster-rescue-platform-eip\nSecurity Group: <b>disaster-rescue-platform-sg</b>\n• Nginx Web Server: <b>Port 80 (HTTP), 443 (HTTPS)</b> (Reverse Proxy & SSL)\n• Spring Cloud API Gateway: <b>Port 8000</b> (JWT Filter & Routing Microservices)\n• Spring Cloud Config Server: <b>Port 8888</b> (Quản lý cấu hình tập trung)\n• Netflix Eureka Discovery Server: <b>Port 8761</b> (Service Registry định danh)\n• Storage: Root EBS 20GB gp3 + Data EBS 20GB gp3 (/srv/disaster)" as ec2_platform #DCFCE7
+
+      rectangle "<b>PRIVATE APP SUBNET · 10.0.11.0/24 (AZ: ap-southeast-1a)</b>\nRoute Table: disaster-rescue-private-rt (0.0.0.0/0 → NAT Gateway)\n───────────────────────────────────────────────────\n<b>ASG-2: disaster-rescue-user-resource-asg (Min=1, Desired=1, Max=1)</b>\nLaunch Template: t3.micro • SG: <b>disaster-rescue-user-resource-sg</b> • IAM S3 Access\n• User Service: <b>Port 8081 (REST)</b> (Xác thực, hồ sơ Citizen, Rescuer)\n• Resource Service: <b>Port 8082 (REST)</b>, <b>Port 9092 (gRPC Server)</b>\n• Storage: Root EBS 20GB gp3 + Data EBS 20GB gp3 (/srv/disaster)\n───────────────────────────────────────────────────\n<b>ASG-3: disaster-rescue-dispatch-notification-asg (Min=1, Desired=1, Max=1)</b>\nLaunch Template: t3.micro • SG: <b>disaster-rescue-dispatch-notification-sg</b>\n• Dispatch Service: <b>Port 8083 (REST)</b> (Điều phối cứu hộ, gRPC Client)\n• Notification Service: <b>Port 8084 (REST & STOMP WebSocket)</b> (Bắn tin SOS)\n• Storage: Root EBS 20GB gp3 + Data EBS 20GB gp3 (/srv/disaster)" as ec2_app #DBEAFE
+
+    }
+
+    ' --- PHÂN VÙNG TÍCH HỢP, WORKER & DATABASE ---
+    package "VÙNG WORKER, HẠ TẦNG & CƠ SỞ DỮ LIỆU" as tier_worker #FAF5FF {
+
+      rectangle "<b>NAT GATEWAY SUBNET (PUBLIC · 10.0.1.0/24)</b>\n───────────────────────────────────────────────────\n<b>NAT Gateway: disaster-rescue-nat</b>\nGắn Elastic IP: disaster-rescue-nat-eip\nThực hiện SNAT cho Private Subnets truy cập Internet an toàn" as nat_gw #BBF7D0
+
+      rectangle "<b>PRIVATE WORKER SUBNET · 10.0.12.0/24 (AZ: ap-southeast-1a)</b>\nRoute Table: disaster-rescue-private-rt (0.0.0.0/0 → NAT Gateway)\n───────────────────────────────────────────────────\n<b>ASG-4: disaster-rescue-integration-asg (Min=1, Desired=1, Max=1)</b>\nLaunch Template: t3.micro • SG: <b>disaster-rescue-integration-sg</b>\n• Integration Service: <b>Port 8085 (REST)</b> (Chuẩn hóa & tổng hợp tin)\n• Social Collector: <b>Port 3000</b> (Cào dữ liệu cứu trợ mạng xã hội)\n• Storage: Root EBS 20GB gp3 + Data EBS 30GB gp3 (/srv/disaster)\n───────────────────────────────────────────────────\n<b>ASG-5: disaster-rescue-messaging-asg (Min=1, Desired=1, Max=1)</b>\nLaunch Template: t3.micro • SG: <b>disaster-rescue-messaging-sg</b>\n• Redis Server: <b>Port 6379</b> (Token Blacklist, Session & Cache)\n• Apache Kafka Broker: <b>Port 9094</b> (Event Streaming Bus nội bộ)\n• n8n Workflow Automation: <b>Port 5678</b> (Quy trình tự động hóa tích hợp)\n• Storage: Root EBS 20GB gp3 + Data EBS 60GB gp3 (/srv/disaster)" as ec2_worker #F3E8FF
+
+      database "<b>DATABASE SUBNET GROUP (PRIVATE ISOLATED · 10.0.21.0/24 & 10.0.22.0/24)</b>\nRoute Table: disaster-rescue-database-rt (Không có route Internet)\n───────────────────────────────────────────────────\n<b>Amazon RDS PostgreSQL 16 + PostGIS</b> (disaster-rescue-postgres)\nPort: <b>5432</b> • DB Name: disaster_rescue • Master User: rescue_admin\nSecurity Group: <b>disaster-rescue-database-sg</b>\nStorage: 20GB gp3 Encrypted • Subnet Group 2 AZ: ap-southeast-1a & 1b" as rds_db #DCFCE7
+
+    }
+
+  }
+
+  ' --- DỊCH VỤ MANAGED NGOÀI VPC ---
+  package "AMAZON S3 & TỰ ĐỘNG HÓA VẬN HÀNH" as tier_ext #FFFBEB {
+    storage "<b>Amazon S3 Bucket: disaster-rescue-uploads</b>\nChặn 100% Public Access • SSE-AES256 • Enforce TLS/HTTPS\nPath: /images/* (Ảnh xác minh cứu hộ, vật tư, thiệt hại)" as s3_bucket #FDE68A
+
+    rectangle "<b>Hạ tầng Tự động hóa Lifecycle ASG</b>\n• EventBridge Rule: Bắt sự kiện EC2_INSTANCE_LAUNCHING\n• AWS Lambda: disaster-rescue-attach-resources (Python 3.12)\n  Tự động gắn EIP và Data EBS Volume tương ứng cho máy mới\n• AWS Systems Manager (SSM): Quản trị từ xa không mở SSH port 22" as auto_mgmt #F1F5F9
+  }
+
+}
+
+' ==============================================================================
+' CÁC ĐƯỜNG KẾT NỐI INBOUND & OUTBOUND CHI TIẾT
+' ==============================================================================
+
+' 1. External Inbound Traffic
+client --> igw : "[1] HTTPS :443, HTTP :80\nWeb & Mobile Request"
+igw --> ec2_platform : "[1] Inbound Public Web: TCP 80, 443\n(0.0.0.0/0 qua Platform EIP)"
+
+' 2. API Gateway Forwarding sang Microservices
+ec2_platform --> ec2_app : "[2] Inbound REST API từ Gateway:\n• User Service: TCP 8081\n• Resource Service: TCP 8082\n• Dispatch Service: TCP 8083\n• Notification Service: TCP 8084\n(Source SG: platform-sg)"
+
+ec2_platform --> ec2_worker : "[3] Inbound REST API từ Gateway:\n• Integration Service: TCP 8085\n(Source SG: platform-sg)"
+
+' 3. Microservices lấy cấu hình & đăng ký định danh
+ec2_app --> ec2_platform : "[4] Inbound Config & Registry:\n• Config Server: TCP 8888\n• Eureka Discovery: TCP 8761\n(Source SG: user-resource-sg, dispatch-notification-sg)"
+
+ec2_worker --> ec2_platform : "[5] Inbound Config & Registry:\n• Config Server: TCP 8888\n• Eureka Discovery: TCP 8761\n(Source SG: integration-sg)"
+
+' 4. Inter-service gRPC giữa Dispatch và Resource
+ec2_app --> ec2_app : "[6] Inbound Inter-service RPC:\n• Resource Service: TCP 9092 (gRPC)\n(Dispatch gọi kiểm tra kho khẩn cấp)\n(Source SG: dispatch-notification-sg)"
+
+' 5. Kết nối Redis Cache & Session Token
+ec2_platform --> ec2_worker : "[7] Inbound Redis: TCP 6379\n(Gateway kiểm tra Token Blacklist)\n(Source SG: platform-sg)"
+
+ec2_app --> ec2_worker : "[8] Inbound Redis: TCP 6379\n(User Service lưu cache đăng nhập)\n(Source SG: user-resource-sg)"
+
+' 6. Kết nối Kafka Event Streaming
+ec2_app --> ec2_worker : "[9] Inbound Kafka Broker: TCP 9094\n(Produce/Consume sự kiện cứu hộ, SOS)\n(Source SG: user-resource-sg, dispatch-notification-sg)"
+
+ec2_worker --> ec2_worker : "[10] Inbound Kafka Broker: TCP 9094\n(Integration bắn tin phân loại vào Kafka)\n(Source SG: integration-sg)"
+
+' 7. n8n Workflow Automation gọi nội bộ
+ec2_worker --> ec2_platform : "[11] Inbound Gateway: TCP 8000\n(n8n gọi API hệ thống qua Gateway)\n(Source SG: messaging-sg)"
+
+ec2_worker --> ec2_worker : "[12] Inbound Collector & Integration:\n• Collector: TCP 3000\n• Integration: TCP 8085\n(n8n kích hoạt cào & xử lý NLP tin bài)\n(Source SG: messaging-sg)"
+
+' 8. Truy vấn Database RDS PostgreSQL
+ec2_app --> rds_db : "[13] Inbound PostgreSQL: TCP 5432\n(User, Resource, Dispatch, Notification đọc/ghi DB)\n(Source SG: user-resource-sg, dispatch-notification-sg)"
+
+ec2_worker --> rds_db : "[14] Inbound PostgreSQL: TCP 5432\n(n8n truy vấn dữ liệu cứu trợ trực tiếp)\n(Source SG: messaging-sg)"
+
+' 9. Kết nối S3 Gateway Endpoint
+ec2_app --> s3_endpoint : "[15] Outbound S3: HTTPS 443\n(Resource Service tải/lưu ảnh cứu hộ)\n(VPC Route qua S3 Prefix List)"
+s3_endpoint --> s3_bucket : "Truy cập nội bộ AWS Backbone"
+
+' 10. NAT Gateway Outbound ra Internet
+ec2_app ..> nat_gw : "[16] Outbound 0.0.0.0/0\nqua Default Route"
+ec2_worker ..> nat_gw : "[16] Outbound 0.0.0.0/0\nqua Default Route"
+nat_gw --> igw : "SNAT qua EIP-NAT"
+igw --> internet : "[17] Gọi API Facebook, Goong Maps, Zalo, tải packages"
+
+' 11. Lifecycle Automation
+ec2_platform ..> auto_mgmt : "Sự kiện khởi chạy ASG"
+ec2_app ..> auto_mgmt : "Sự kiện khởi chạy ASG"
+ec2_worker ..> auto_mgmt : "Sự kiện khởi chạy ASG"
+
+' ==============================================================================
+' BẢNG MA TRẬN SECURITY GROUP RULES CHI TIẾT
+' ==============================================================================
+legend bottom
+|= ID |= Security Group Nguồn |= Security Group Đích |= Cổng & Giao thức |= Ý nghĩa & Luồng dữ liệu thực tế trong hệ thống |
+| <back:#DCFCE7><b>[1]</b></back> | Internet (0.0.0.0/0) | <b>platform-sg</b> | TCP 80, 443 | Người dùng & Đội cứu hộ truy cập Web/Mobile; Nginx tiếp nhận và giải mã SSL |
+| <back:#EFF6FF><b>[2]</b></back> | <b>platform-sg</b> | <b>user-resource-sg</b> | TCP 8081, 8082 | Gateway định tuyến API User (8081) và Quản lý Kho hàng/Vật tư cứu trợ (8082) |
+| <back:#EFF6FF><b>[3]</b></back> | <b>platform-sg</b> | <b>dispatch-notification-sg</b> | TCP 8083, 8084 | Gateway định tuyến API Điều phối SOS (8083) và Bắn tin đẩy/WebSocket (8084) |
+| <back:#FAF5FF><b>[4]</b></back> | <b>platform-sg</b> | <b>integration-sg</b> | TCP 8085 | Gateway định tuyến API Chuẩn hóa & Tích hợp tin mạng xã hội |
+| <back:#DCFCE7><b>[5]</b></back> | user-res-sg, dispatch-sg, integ-sg | <b>platform-sg</b> | TCP 8888 | Các Microservices đọc cấu hình tập trung từ Spring Cloud Config Server |
+| <back:#DCFCE7><b>[6]</b></back> | user-res-sg, dispatch-sg, integ-sg | <b>platform-sg</b> | TCP 8761 | Các Microservices đăng ký định danh Service Registry vào Eureka |
+| <back:#EFF6FF><b>[7]</b></back> | <b>dispatch-notification-sg</b> | <b>user-resource-sg</b> | TCP 9092 (gRPC) | Dispatch kiểm tra tồn kho vật tư khẩn cấp qua giao thức gRPC siêu tốc |
+| <back:#FAF5FF><b>[8]</b></back> | platform-sg, user-resource-sg | <b>messaging-sg</b> | TCP 6379 | Gateway xác thực JWT Blacklist; User Service lưu cache phiên làm việc Redis |
+| <back:#FAF5FF><b>[9]</b></back> | user-res-sg, dispatch-sg, integ-sg | <b>messaging-sg</b> | TCP 9094 | Microservices bắn & lắng nghe các sự kiện cứu hộ qua Apache Kafka Broker |
+| <back:#FAF5FF><b>[10]</b></back> | <b>messaging-sg</b> (n8n) | <b>platform-sg</b> | TCP 8000 | n8n kích hoạt các API của hệ thống thông qua API Gateway |
+| <back:#FAF5FF><b>[11]</b></back> | <b>messaging-sg</b> (n8n) | <b>integration-sg</b> | TCP 3000, 8085 | n8n kích hoạt cào bài viết (3000) và đẩy vào Integration (8085) phân loại NLP |
+| <back:#DCFCE7><b>[12]</b></back> | user-res-sg, dispatch-sg, messaging-sg | <b>database-sg</b> | TCP 5432 | Kết nối CSDL PostgreSQL 16 + PostGIS lưu trữ dữ liệu nghiệp vụ cứu hộ |
+| <back:#FEF08A><b>[13]</b></back> | <b>user-resource-sg</b> | <b>S3 Gateway Endpoint</b> | TCP 443 (HTTPS) | Resource Service đọc/ghi ảnh xác minh cứu hộ (IAM Role cấp quyền nội bộ) |
+| <back:#BBF7D0><b>[14]</b></back> | private_app-sg, private_worker-sg | <b>NAT Gateway</b> | All Outbound | Các máy private tải thư viện, gửi SMS OTP, gọi Goong Maps, Facebook API |
+endlegend
+
+@enduml

@@ -1,0 +1,54 @@
+@startuml
+left to right direction
+hide circle
+hide empty methods
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam linetype ortho
+skinparam nodesep 25
+skinparam ranksep 35
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam class {
+  BackgroundColor #FFE2BD
+  BorderColor #555555
+  ArrowColor #555555
+  FontColor #111111
+  FontSize 12
+  AttributeFontSize 11
+}
+' SQL types inferred from JPA mappings; NOT NULL from PK / nullable=false.
+' @MapsId shares the primary key through user_id; do not add a separate id column.
+entity "users" as User {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} code : varchar(32) <<UNIQUE>> NOT NULL
+  {field} phone : varchar(20) <<UNIQUE>> NOT NULL
+  {field} full_name : varchar(100) NOT NULL
+  {field} sex : varchar(10)
+  {field} password : varchar(255) NOT NULL
+  {field} role : varchar(20) NOT NULL
+  {field} avatar_url : varchar(255)
+  {field} birth_date : date
+  {field} is_deleted : boolean NOT NULL
+  {field} is_validated : boolean NOT NULL
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "volunteer_profiles" as Volunteer {
+  {field} user_id : uuid <<PK, FK>> NOT NULL
+  {field} cccd_number : varchar(12)
+  {field} team_id : uuid
+  {field} team_name : text
+  {field} description : text
+  {field} address : text
+  {field} current_role_in_team : varchar(30)
+  {field} verified_status : varchar(20)
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+User ||-right-o| Volunteer
+@enduml
+

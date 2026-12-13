@@ -1,0 +1,85 @@
+@startdot collect-rescue-request-flow
+digraph CollectRescueRequest {
+  graph [charset="UTF-8", rankdir=TB, splines=ortho, nodesep=1.15, ranksep=0.25, bgcolor="white", pad="1.2,0.4", fontname="Arial",
+    _background="c 7 -#657168 C 7 -#FFFFFF P 4 8 8 2227 8 2227 982 8 982 C 7 -#4C594D P 4 8 8 246 8 246 982 8 982 S 15 -setlinewidth(1) L 2 8 743 2227 743 L 2 8 495 2227 495 L 2 8 247 2227 247"];
+  node [shape=box, style="rounded,filled", fillcolor="#FAFAF4", color="#59645A", fontname="Arial", fontsize=13, fixedsize=true, width=3.3, height=1.6, penwidth=1.2];
+  edge [color="#59645A", fontname="Arial", fontsize=12, penwidth=1.5, arrowsize=0.85];
+  subgraph cluster_n8n {
+    graph [label="", color="transparent", penwidth=0, bgcolor="transparent", margin=0];
+    {rank=same;
+      n8n_header [label="n8n", shape=box, style=filled, height=3.2, fillcolor="#4C594D", color="#4C594D", fontcolor=white];
+      n_start [label="Schedule Trigger\nChạy theo lịch\nHTTP Request tới collector"];
+      n_prepare [label="Lọc bài đầu vào\nKhông đạt: bỏ qua\nLoại bỏ bài trùng lặp"];
+      n_llm [label="Basic LLM Chain\nGọi Gemini phân tích bài\nStructured Output Parser\nTrả dữ liệu có cấu trúc"];
+      n_filter [label="Kiểm tra điều kiện\nĐạt: xử lý tiếp\nKhông đạt: bỏ qua"];
+      n_geo [label="HTTP Request\nGọi Goong API\nLấy tọa độ theo địa chỉ"];
+      n_publish [label="Gửi dữ liệu cứu hộ\nPhát sự kiện qua Kafka", fillcolor="#E7F0FA", color="#507CA2"];
+    }
+    n8n_header -> n_start -> n_prepare -> n_llm -> n_filter -> n_geo -> n_publish [style=invis, weight=100];
+  }
+  subgraph cluster_collector {
+    graph [label="", color="transparent", penwidth=0, bgcolor="transparent", margin=0];
+    {rank=same;
+      collector_header [label="Social Collector", shape=box, style=filled, height=3.2, fillcolor="#4C594D", color="#4C594D", fontcolor=white];
+      c_fetch [label="GET /api/facebook/posts\nĐọc các group cấu hình\nDùng Playwright lấy bài"];
+      c_return [label="Trả JSON cho n8n\ntotal và danh sách posts\nNội dung, ID, URL bài viết"];
+      collector_3 [label="", style=invis];
+      collector_4 [label="", style=invis];
+      collector_5 [label="", style=invis];
+      collector_6 [label="", style=invis];
+    }
+    collector_header -> c_fetch -> c_return -> collector_3 -> collector_4 -> collector_5 -> collector_6 [style=invis, weight=100];
+  }
+  subgraph cluster_external {
+    graph [label="", color="transparent", penwidth=0, bgcolor="transparent", margin=0];
+    {rank=same;
+      external_header [label="Dịch vụ bên ngoài", shape=box, style=filled, height=3.2, fillcolor="#4C594D", color="#4C594D", fontcolor=white];
+      e_fb [label="Facebook Groups\nNguồn bài đăng kêu cứu"];
+      external_2 [label="", style=invis];
+      e_ai [label="Google Gemini\nPhân tích nội dung bài\nTrích xuất thông tin cứu hộ"];
+      external_4 [label="", style=invis];
+      e_goong [label="Goong API\nTra cứu địa chỉ\nCung cấp tọa độ"];
+      external_6 [label="", style=invis];
+    }
+    external_header -> e_fb -> external_2 -> e_ai -> external_4 -> e_goong -> external_6 [style=invis, weight=100];
+  }
+  subgraph cluster_integration {
+    graph [label="", color="transparent", penwidth=0, bgcolor="transparent", margin=0];
+    {rank=same;
+      integration_header [label="Integration Service", shape=box, style=filled, height=3.2, fillcolor="#4C594D", color="#4C594D", fontcolor=white];
+      integration_1 [label="", style=invis];
+      integration_2 [label="", style=invis];
+      integration_3 [label="", style=invis];
+      i_error [label="Dữ liệu không hợp lệ\nBáo lỗi xử lý sự kiện\nChưa ghi dữ liệu đầu vào", fillcolor="#FFF0E4"];
+      i_receive [label="Nhận dữ liệu qua Kafka\nKiểm tra payload mảng JSON\nKiểm tra từng DTO\nHợp lệ: chuyển lưu dữ liệu"];
+      i_save [label="\nMongoDB: SocialRawFeed\nLưu nội dung và extractedData\nstatus = PENDING\nTrùng externalId: bỏ qua\nHoàn tất thu thập", shape=cylinder, fontsize=12];
+    }
+    integration_header -> integration_1 -> integration_2 -> integration_3 -> i_error -> i_receive -> i_save [style=invis, weight=100];
+  }
+  n8n_header -> collector_header -> external_header -> integration_header [style=invis, weight=100];
+  n_start -> c_fetch -> e_fb -> integration_1 [style=invis, weight=100];
+  n_prepare -> c_return -> external_2 -> integration_2 [style=invis, weight=100];
+  n_llm -> collector_3 -> e_ai -> integration_3 [style=invis, weight=100];
+  n_filter -> collector_4 -> external_4 -> i_error [style=invis, weight=100];
+  n_geo -> collector_5 -> e_goong -> i_receive [style=invis, weight=100];
+  n_publish -> collector_6 -> external_6 -> i_save [style=invis, weight=100];
+  n_start -> c_fetch [constraint=false];
+  c_fetch -> e_fb [constraint=false, dir=both];
+  c_fetch -> c_return [constraint=false];
+  c_return -> n_prepare [constraint=false];
+  n_prepare -> n_llm [constraint=false];
+  n_llm -> e_ai [constraint=false, dir=both];
+  n_llm -> n_filter [constraint=false];
+  n_filter -> n_geo [constraint=false];
+  n_geo -> e_goong [constraint=false, dir=both];
+  n_geo -> n_publish [constraint=false];
+  n_publish -> i_receive [constraint=false, style=dashed, color="#507CA2"];
+  i_receive -> i_save [constraint=false];
+  i_receive -> i_error [constraint=false, color="#C27838"];
+  // Phạm vi: n8n + Social Collector thu thập và đưa dữ liệu vào Integration Service.
+  // Các bước trong n8n theo workflow ảnh tham chiếu; không suy đoán điều kiện If cụ thể.
+  // Integration Service kiểm tra toàn bộ mảng trước khi ghi; trùng externalId đã có thì bỏ qua.
+  // Kết thúc tại SocialRawFeed PENDING; phê duyệt và tạo SOS thuộc luồng khác.
+}
+@enddot
+

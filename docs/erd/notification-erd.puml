@@ -1,0 +1,44 @@
+@startuml
+left to right direction
+hide circle
+hide empty methods
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam linetype ortho
+skinparam nodesep 25
+skinparam ranksep 35
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam class {
+  BackgroundColor #FFE2BD
+  BorderColor #555555
+  ArrowColor #555555
+  FontColor #111111
+  FontSize 12
+  AttributeFontSize 11
+}
+entity "notifications" as Notification {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} reference_id : uuid
+  {field} type : varchar(50)
+  {field} title : varchar(255) NOT NULL
+  {field} content : text
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "user_notifications" as UserNotification {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} user_id : uuid NOT NULL
+  {field} notification_id : uuid <<FK>> NOT NULL
+  {field} is_read : boolean NOT NULL
+  {field} is_deleted : boolean NOT NULL
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+' user_id and reference_id are scalar references.
+Notification ||-right-o{ UserNotification
+@enduml
+

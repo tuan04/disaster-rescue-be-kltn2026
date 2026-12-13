@@ -1,0 +1,73 @@
+@startdot assign-rescue-task-flow
+digraph AssignRescueTask {
+  graph [charset="UTF-8", rankdir=TB, splines=ortho, nodesep=1.15, ranksep=0.25,
+    bgcolor="white", pad="1.2,0.4", fontname="Arial",
+    _background="c 7 -#657168 C 7 -#FFFFFF P 4 8 176 1841 176 1841 860 8 860 C 7 -#4C594D P 4 8 176 235.5 176 235.5 860 8 860 S 15 -setlinewidth(1) L 2 8 635 1841 635 L 2 8 401 1841 401"];
+  node [shape=box, style="rounded,filled", fillcolor="#FAFAF4", color="#59645A",
+    fontname="Arial", fontsize=13, fixedsize=true, width=3.15, height=1.4, penwidth=1.2];
+  edge [color="#59645A", arrowsize=0.85, fontname="Arial", fontsize=12, penwidth=1.5];
+
+  subgraph cluster_coordinator {
+    graph [label="", color="transparent", penwidth=0, bgcolor="transparent", margin=0];
+    {rank=same;
+      C [label="Admin / Điều phối viên", shape=box, style=filled, height=3, fillcolor="#4C594D", color="#4C594D", fontcolor=white];
+      c_sos [label="Chọn điểm SOS\nLấy tọa độ cứu hộ\nChọn bán kính tìm đội"];
+      c_teams [label="Xem các đội READY gần SOS\nKhông có đội: đổi bán kính\nhoặc tìm lại sau"];
+      c_assign [label="Chọn một hoặc nhiều đội\nNhập ghi chú\nNhấn Phân công"];
+      c_error [label="Hiển thị lỗi\nKiểm tra yêu cầu cứu hộ\nvà thông tin phân công", fillcolor="#FFF0E4"];
+      c_success [label="Phân công thành công\nDanh sách nhiệm vụ ASSIGNED\nKết thúc use case", fillcolor="#E2EEDB"];
+    }
+    C -> c_sos -> c_teams -> c_assign -> c_error -> c_success [style=invis, weight=100];
+  }
+  subgraph cluster_resource {
+    graph [label="", color="transparent", penwidth=0, bgcolor="transparent", margin=0];
+    {rank=same;
+      R [label="Resource Management Service", fontsize=12, shape=box, style=filled, height=3, fillcolor="#4C594D", color="#4C594D", fontcolor=white];
+      r_search [label="Nhận tọa độ SOS và bán kính\nTra cứu Redis GEO\nLấy ID đội trong phạm vi"];
+      r_teams [shape=cylinder, fontsize=12, label="\nPostgreSQL\nTra cứu các ID đội tìm được\nLọc TeamStatus = READY\nTrả thông tin đội và trưởng đội"];
+      r3 [label="", style=invis];
+      r4 [label="", style=invis];
+      r5 [label="", style=invis];
+    }
+    R -> r_search [style=invis, weight=100];
+    r_search -> r_teams [weight=100];
+    r_teams -> r3 -> r4 -> r5 [style=invis, weight=100];
+  }
+  subgraph cluster_dispatch {
+    graph [label="", color="transparent", penwidth=0, bgcolor="transparent", margin=0];
+    {rank=same;
+      D [label="Dispatch Service", shape=box, style=filled, height=3, fillcolor="#4C594D", color="#4C594D", fontcolor=white];
+      d1 [label="", style=invis];
+      d2 [label="", style=invis];
+      d_check [shape=diamond, fillcolor="#FFAD66", label="Có quyền phân công,\ndanh sách đội không rỗng\nvà SOS tồn tại?"];
+      d_save [shape=cylinder, fontsize=12, label="\nPostgreSQL\nLưu Assignment cho từng đội\nĐội, tên đội, SĐT trưởng đội\nGhi chú; status = ASSIGNED"];
+      d_response [label="Trả kết quả phân công\nDanh sách Assignment\nđã tạo thành công"];
+    }
+    D -> d1 -> d2 -> d_check [style=invis, weight=100];
+    d_check -> d_save [xlabel="Có", weight=100];
+    d_save -> d_response [weight=100];
+  }
+  // Redis nằm bên dưới và ngoài khung swimlane.
+  redis_geo [shape=cylinder, fillcolor="#E7F0FA", color="#507CA2", label="\nREDIS GEO\nVị trí các đội cứu hộ\nTìm theo tọa độ SOS\nvà bán kính"];
+  d1 -> redis_geo [style=invis, weight=100, minlen=4];
+  C -> R -> D [style=invis, weight=100];
+  c_sos -> r_search -> d1 [style=invis, weight=100];
+  c_teams -> r_teams -> d2 [style=invis, weight=100];
+  c_assign -> r3 -> d_check [style=invis, weight=100];
+  c_error -> r4 -> d_save [style=invis, weight=100];
+  c_success -> r5 -> d_response [style=invis, weight=100];
+
+  c_sos -> r_search [constraint=false, color="#507CA2"];
+  r_search -> redis_geo [constraint=false, dir=both, style=dashed, color="#507CA2"];
+  r_teams -> c_teams [constraint=false];
+  c_teams -> c_assign [constraint=false, xlabel="Chọn đội"];
+  c_assign -> d_check [constraint=false, color="#507CA2"];
+  d_check -> c_error [constraint=false, color="#C27838", taillabel="Không", labeldistance=4, labelangle=65];
+  c_error -> c_assign [constraint=false, color="#C27838"];
+  d_response -> c_success [constraint=false];
+
+  // Giao diện gọi API tìm đội gần SOS tại Resource Management Service, rồi API phân công tại Dispatch Service.
+  // Mỗi dịch vụ truy cập database của chính nó.
+  // Kết thúc khi phân công xong; tiếp nhận / từ chối là use case riêng.
+}
+@enddot

@@ -1,0 +1,382 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" contentScriptType="application/ecmascript" contentStyleType="text/css" height="703px" preserveAspectRatio="none" style="width:1117px;height:703px;" version="1.1" viewBox="0 0 1117 703" width="1117px" zoomAndPan="magnify"><defs/><g><!--MD5=[ae6e71c44bbdf88410daccb429a8aca5]
+class SafePoint--><rect codeLine="24" fill="#FFE2BD" height="143.3394" id="SafePoint" rx="2.5" ry="2.5" style="stroke:#555555;stroke-width:1.5;" width="237" x="572" y="21"/><text fill="#111827" font-family="Arial" font-size="13" font-weight="bold" lengthAdjust="spacing" textLength="71" x="655" y="38.1938">safe_points</text><line style="stroke:#555555;stroke-width:1.5;" x1="573" x2="808" y1="45.9487" y2="45.9487"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="160" x="578" y="61.2046">id : uuid «PK, FK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="225" x="578" y="75.0034">code : varchar(32) «UNIQUE» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="110" x="578" y="88.8022">name : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="165" x="578" y="102.6011">safe_point_type : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="159" x="578" y="116.3999">contact_phone : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="183" x="578" y="130.1987">is_active : boolean DEFAULT true</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="126" x="578" y="143.9976">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="133" x="578" y="157.7964">modified_at : timestamp</text><!--MD5=[4f1f3706c1a355a8488e154afcaed5df]
+class Location--><rect codeLine="35" fill="#FFE2BD" height="170.937" id="Location" rx="2.5" ry="2.5" style="stroke:#555555;stroke-width:1.5;" width="237" x="290" y="7"/><text fill="#111827" font-family="Arial" font-size="13" font-weight="bold" lengthAdjust="spacing" textLength="57" x="380" y="24.1938">locations</text><line style="stroke:#555555;stroke-width:1.5;" x1="291" x2="526" y1="31.9487" y2="31.9487"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="139" x="296" y="47.2046">id : uuid «PK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="225" x="296" y="61.0034">code : varchar(48) «UNIQUE» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="75" x="296" y="74.8022">user_id : uuid</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="110" x="296" y="88.6011">name : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="197" x="296" y="102.3999">boundary : geometry(Polygon, 4326)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="216" x="296" y="116.1987">radius_meters : integer DEFAULT 5000</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="105" x="296" y="129.9976">status : varchar(20)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="102" x="296" y="143.7964">is_active : boolean</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="126" x="296" y="157.5952">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="133" x="296" y="171.394">modified_at : timestamp</text><!--MD5=[5677acda8c342a2b2a0d891a366c3806]
+class DispatchSocialOutbox--><rect codeLine="49" fill="#FFE2BD" height="157.1382" id="DispatchSocialOutbox" rx="2.5" ry="2.5" style="stroke:#555555;stroke-width:1.5;" width="221" x="854" y="14"/><text fill="#111827" font-family="Arial" font-size="13" font-weight="bold" lengthAdjust="spacing" textLength="148" x="890.5" y="31.1938">dispatch_social_outbox</text><line style="stroke:#555555;stroke-width:1.5;" x1="855" x2="1074" y1="38.9487" y2="38.9487"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="175" x="860" y="54.2046">event_id : uuid «PK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="167" x="860" y="68.0034">topic : varchar(255) NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="168" x="860" y="81.8022">message_key : text NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="133" x="860" y="95.6011">payload : text NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="209" x="860" y="109.3999">publish_state : varchar(20) NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="163" x="860" y="123.1987">publish_next_at : timestamptz</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="148" x="860" y="136.9976">published_at : timestamptz</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="128" x="860" y="150.7964">last_publish_error : text</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="197" x="860" y="164.5952">created_at : timestamptz NOT NULL</text><!--MD5=[62b819ba73fd8bb22acbb25f0b0191e6]
+class HazardReport--><rect codeLine="61" fill="#FFE2BD" height="198.5347" id="HazardReport" rx="2.5" ry="2.5" style="stroke:#555555;stroke-width:1.5;" width="237" x="23" y="231.5"/><text fill="#111827" font-family="Arial" font-size="13" font-weight="bold" lengthAdjust="spacing" textLength="95" x="94" y="248.6938">hazard_reports</text><line style="stroke:#555555;stroke-width:1.5;" x1="24" x2="259" y1="256.4487" y2="256.4487"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="160" x="29" y="271.7046">id : uuid «PK, FK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="225" x="29" y="285.5034">code : varchar(32) «UNIQUE» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="93" x="29" y="299.3022">reporter_id : uuid</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="156" x="29" y="313.1011">reporter_phone : varchar(20)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="144" x="29" y="326.8999">hazard_type : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="88" x="29" y="340.6987">description : text</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="96" x="29" y="354.4976">image_urls : text[]</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="112" x="29" y="368.2964">status : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="128" x="29" y="382.0952">radius_meters : integer</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="220" x="29" y="395.894">resolve_vote_count : integer DEFAULT 0</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="126" x="29" y="409.6929">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="133" x="29" y="423.4917">modified_at : timestamp</text><!--MD5=[7242b657ebd9e3e849bae771c0aa5809]
+class MapPoint--><rect codeLine="76" fill="#FFE2BD" height="143.3394" id="MapPoint" rx="2.5" ry="2.5" style="stroke:#555555;stroke-width:1.5;" width="199" x="316" y="259.5"/><text fill="#111827" font-family="Arial" font-size="13" font-weight="bold" lengthAdjust="spacing" textLength="73" x="379" y="276.6938">map_points</text><line style="stroke:#555555;stroke-width:1.5;" x1="317" x2="514" y1="284.4487" y2="284.4487"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="139" x="322" y="299.7046">id : uuid «PK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="134" x="322" y="313.5034">point_type : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="124" x="322" y="327.3022">address : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="173" x="322" y="341.1011">location : geometry(Point, 4326)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="187" x="322" y="354.8999">is_visible : boolean DEFAULT true</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="134" x="322" y="368.6987">location_id : uuid «REF»</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="126" x="322" y="382.4976">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="133" x="322" y="396.2964">modified_at : timestamp</text><!--MD5=[64fcd1ed7985c71c343c895f89b07d82]
+class RescueRequest--><rect codeLine="87" fill="#FFE2BD" height="226.1323" id="RescueRequest" rx="2.5" ry="2.5" style="stroke:#555555;stroke-width:1.5;" width="237" x="565" y="218"/><text fill="#111827" font-family="Arial" font-size="13" font-weight="bold" lengthAdjust="spacing" textLength="102" x="632.5" y="235.1938">rescue_requests</text><line style="stroke:#555555;stroke-width:1.5;" x1="566" x2="801" y1="242.9487" y2="242.9487"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="160" x="571" y="258.2046">id : uuid «PK, FK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="225" x="571" y="272.0034">code : varchar(32) «UNIQUE» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="146" x="571" y="285.8022">reporter_id : uuid «INDEX»</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="180" x="571" y="299.6011">reporter_device_id : varchar(128)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="156" x="571" y="313.3999">reporter_phone : varchar(10)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="67" x="571" y="327.1987">content : text</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="171" x="571" y="340.9976">emergency_level : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="136" x="571" y="354.7964">complete_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="109" x="571" y="368.5952">safe_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="112" x="571" y="382.394">status : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="116" x="571" y="396.1929">source : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="126" x="571" y="409.9917">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="133" x="571" y="423.7905">modified_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="100" x="571" y="437.5894">ai_evaluation : text</text><!--MD5=[eb2314edf50283d07f149099e92c197e]
+class SocialRescueReceipt--><rect codeLine="104" fill="#FFE2BD" height="88.144" id="SocialRescueReceipt" rx="2.5" ry="2.5" style="stroke:#555555;stroke-width:1.5;" width="234" x="847.5" y="287"/><text fill="#111827" font-family="Arial" font-size="13" font-weight="bold" lengthAdjust="spacing" textLength="143" x="893" y="304.1938">social_rescue_receipts</text><line style="stroke:#555555;stroke-width:1.5;" x1="848.5" x2="1080.5" y1="311.9487" y2="311.9487"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="183" x="853.5" y="327.2046">external_id : text «PK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="196" x="853.5" y="341.0034">approval_event_id : uuid NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="222" x="853.5" y="354.8022">rescue_request_id : uuid «FK, UNIQUE»</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="202" x="853.5" y="368.6011">received_at : timestamptz NOT NULL</text><!--MD5=[ff9fcb4ac9f0f14be05511d39bde898f]
+class HazardResolveVote--><rect codeLine="112" fill="#FFE2BD" height="88.144" id="HazardResolveVote" rx="2.5" ry="2.5" style="stroke:#555555;stroke-width:1.5;" width="245" x="7" y="546"/><text fill="#111827" font-family="Arial" font-size="13" font-weight="bold" lengthAdjust="spacing" textLength="137" x="61" y="563.1938">hazard_resolve_votes</text><line style="stroke:#555555;stroke-width:1.5;" x1="8" x2="251" y1="570.9487" y2="570.9487"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="139" x="13" y="586.2046">id : uuid «PK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="233" x="13" y="600.0034">hazard_id : uuid «REF, INDEX» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="192" x="13" y="613.8022">voter_key : varchar(128) NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="189" x="13" y="627.6011">created_at : timestamp NOT NULL</text><!--MD5=[c5149b4909ffd2688ff51a939867f774]
+class Warehouse--><rect codeLine="119" fill="#FFE2BD" height="129.5405" id="Warehouse" rx="2.5" ry="2.5" style="stroke:#555555;stroke-width:1.5;" width="237" x="297" y="525"/><text fill="#111827" font-family="Arial" font-size="13" font-weight="bold" lengthAdjust="spacing" textLength="76" x="377.5" y="542.1938">warehouses</text><line style="stroke:#555555;stroke-width:1.5;" x1="298" x2="533" y1="549.9487" y2="549.9487"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="160" x="303" y="565.2046">id : uuid «PK, FK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="225" x="303" y="579.0034">code : varchar(32) «UNIQUE» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="110" x="303" y="592.8022">name : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="170" x="303" y="606.6011">manager_phone : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="183" x="303" y="620.3999">is_active : boolean DEFAULT true</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="126" x="303" y="634.1987">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="133" x="303" y="647.9976">modified_at : timestamp</text><!--MD5=[c2297e0e1f3936ff8f88cae54d25be61]
+class Assignment--><rect codeLine="129" fill="#FFE2BD" height="212.3335" id="Assignment" rx="2.5" ry="2.5" style="stroke:#555555;stroke-width:1.5;" width="216" x="579.5" y="484"/><text fill="#111827" font-family="Arial" font-size="13" font-weight="bold" lengthAdjust="spacing" textLength="78" x="648.5" y="501.1938">assignments</text><line style="stroke:#555555;stroke-width:1.5;" x1="580.5" x2="794.5" y1="508.9487" y2="508.9487"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="139" x="585.5" y="524.2046">id : uuid «PK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="187" x="585.5" y="538.0034">request_id : uuid «FK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="193" x="585.5" y="551.8022">campaign_team_id : uuid «INDEX»</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="204" x="585.5" y="565.6011">assigned_team_name : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="155" x="585.5" y="579.3999">leader_phone : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="112" x="585.5" y="593.1987">status : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="137" x="585.5" y="606.9976">assigned_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="145" x="585.5" y="620.7964">responded_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="143" x="585.5" y="634.5952">completed_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="194" x="585.5" y="648.394">distance_meters : double precision</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="58" x="585.5" y="662.1929">notes : text</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="126" x="585.5" y="675.9917">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="133" x="585.5" y="689.7905">modified_at : timestamp</text><!--MD5=[c5fbe47f7bc27f1a12c52320ee2cef76]
+class TeamLocationLog--><rect codeLine="145" fill="#FFE2BD" height="157.1382" id="TeamLocationLog" rx="2.5" ry="2.5" style="stroke:#555555;stroke-width:1.5;" width="269" x="841" y="511.5"/><text fill="#111827" font-family="Arial" font-size="13" font-weight="bold" lengthAdjust="spacing" textLength="117" x="917" y="528.6938">team_location_log</text><line style="stroke:#555555;stroke-width:1.5;" x1="842" x2="1109" y1="536.4487" y2="536.4487"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="145" x="847" y="551.7046">id : bigint «PK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="253" x="847" y="565.5034">assignment_id : uuid «FK, INDEX» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="253" x="847" y="579.3022">geom : geometry(LineString, 4326) NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="257" x="847" y="593.1011">distance_meters : double precision NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="186" x="847" y="606.8999">started_at : timestamp NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="183" x="847" y="620.6987">ended_at : timestamp NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="197" x="847" y="634.4976">recorded_at : timestamp NOT NULL</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="126" x="847" y="648.2964">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="133" x="847" y="662.0952">modified_at : timestamp</text><!--MD5=[11eecd16df847991b4cae5fd7fa75d2b]
+link Location to MapPoint--><path codeLine="158" d="M415.5,186.27 C415.5,186.27 415.5,251.35 415.5,251.35 " fill="none" id="Location-MapPoint" style="stroke:#555555;stroke-width:1.0;stroke-dasharray:7.0,7.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="415.5" x2="421.5" y1="251.35" y2="259.35"/><line style="stroke:#555555;stroke-width:1.0;" x1="415.5" x2="409.5" y1="251.35" y2="259.35"/><line style="stroke:#555555;stroke-width:1.0;" x1="415.5" x2="415.5" y1="251.35" y2="259.35"/><ellipse cx="415.5" cy="245.35" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="415.5" x2="415.5" y1="189.27" y2="178.27"/><ellipse cx="415.5" cy="189.27" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="411.5" x2="419.5" y1="182.27" y2="182.27"/><!--MD5=[507806a40c2631e1915323955e2bbb0e]
+link SafePoint to MapPoint--><path codeLine="159" d="M563.84,117 C563.84,117 549.5,117 549.5,117 C549.5,117 549.5,308 549.5,308 C549.5,308 523.34,308 523.34,308 " fill="none" id="SafePoint-MapPoint" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="519.34" x2="519.34" y1="312" y2="304"/><line style="stroke:#555555;stroke-width:1.0;" x1="522.34" x2="522.34" y1="312" y2="304"/><line style="stroke:#555555;stroke-width:1.0;" x1="523.34" x2="515.34" y1="308" y2="308"/><line style="stroke:#555555;stroke-width:1.0;" x1="560.84" x2="571.84" y1="117" y2="117"/><ellipse cx="560.84" cy="117" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="567.84" x2="567.84" y1="113" y2="121"/><!--MD5=[216977fcb15a67e42c92137828c5eb5c]
+link MapPoint to Warehouse--><path codeLine="160" d="M415.5,410.8 C415.5,410.8 415.5,516.71 415.5,516.71 " fill="none" id="MapPoint-Warehouse" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="415.5" x2="415.5" y1="513.71" y2="524.71"/><ellipse cx="415.5" cy="513.71" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="419.5" x2="411.5" y1="520.71" y2="520.71"/><line style="stroke:#555555;stroke-width:1.0;" x1="411.5" x2="419.5" y1="406.8" y2="406.8"/><line style="stroke:#555555;stroke-width:1.0;" x1="411.5" x2="419.5" y1="409.8" y2="409.8"/><line style="stroke:#555555;stroke-width:1.0;" x1="415.5" x2="415.5" y1="410.8" y2="402.8"/><!--MD5=[369f1d5e658fdefe62e0e13ba2fc7e61]
+link HazardReport to MapPoint--><path codeLine="161" d="M268.09,331 C268.09,331 307.61,331 307.61,331 " fill="none" id="HazardReport-MapPoint" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="311.61" x2="311.61" y1="327" y2="335"/><line style="stroke:#555555;stroke-width:1.0;" x1="308.61" x2="308.61" y1="327" y2="335"/><line style="stroke:#555555;stroke-width:1.0;" x1="307.61" x2="315.61" y1="331" y2="331"/><line style="stroke:#555555;stroke-width:1.0;" x1="271.09" x2="260.09" y1="331" y2="331"/><ellipse cx="271.09" cy="331" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="264.09" x2="264.09" y1="335" y2="327"/><!--MD5=[f2e0913422795038af2d9e9fa807e8ff]
+link MapPoint to RescueRequest--><path codeLine="162" d="M523.29,355 C523.29,355 556.61,355 556.61,355 " fill="none" id="MapPoint-RescueRequest" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="553.61" x2="564.61" y1="355" y2="355"/><ellipse cx="553.61" cy="355" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="560.61" x2="560.61" y1="351" y2="359"/><line style="stroke:#555555;stroke-width:1.0;" x1="519.29" x2="519.29" y1="359" y2="351"/><line style="stroke:#555555;stroke-width:1.0;" x1="522.29" x2="522.29" y1="359" y2="351"/><line style="stroke:#555555;stroke-width:1.0;" x1="523.29" x2="515.29" y1="355" y2="355"/><!--MD5=[98f38895fed6d41d5b987307f04a0244]
+link HazardReport to HazardResolveVote--><path codeLine="163" d="M137.5,438.77 C137.5,438.77 137.5,537.78 137.5,537.78 " fill="none" id="HazardReport-HazardResolveVote" style="stroke:#555555;stroke-width:1.0;stroke-dasharray:7.0,7.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="137.5" x2="143.5" y1="537.78" y2="545.78"/><line style="stroke:#555555;stroke-width:1.0;" x1="137.5" x2="131.5" y1="537.78" y2="545.78"/><line style="stroke:#555555;stroke-width:1.0;" x1="137.5" x2="137.5" y1="537.78" y2="545.78"/><ellipse cx="137.5" cy="531.78" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="133.5" x2="141.5" y1="434.77" y2="434.77"/><line style="stroke:#555555;stroke-width:1.0;" x1="133.5" x2="141.5" y1="437.77" y2="437.77"/><line style="stroke:#555555;stroke-width:1.0;" x1="137.5" x2="137.5" y1="438.77" y2="430.77"/><!--MD5=[0eaacafed5c2b9cb85470fd086c4b123]
+link RescueRequest to Assignment--><path codeLine="164" d="M687.5,452.22 C687.5,452.22 687.5,475.96 687.5,475.96 " fill="none" id="RescueRequest-Assignment" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="687.5" x2="693.5" y1="475.96" y2="483.96"/><line style="stroke:#555555;stroke-width:1.0;" x1="687.5" x2="681.5" y1="475.96" y2="483.96"/><line style="stroke:#555555;stroke-width:1.0;" x1="687.5" x2="687.5" y1="475.96" y2="483.96"/><ellipse cx="687.5" cy="469.96" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="683.5" x2="691.5" y1="448.22" y2="448.22"/><line style="stroke:#555555;stroke-width:1.0;" x1="683.5" x2="691.5" y1="451.22" y2="451.22"/><line style="stroke:#555555;stroke-width:1.0;" x1="687.5" x2="687.5" y1="452.22" y2="444.22"/><!--MD5=[b0ff49eb3d4d24c538d2f2fb29bf1cf9]
+link RescueRequest to SocialRescueReceipt--><path codeLine="165" d="M810.26,331 C810.26,331 839.06,331 839.06,331 " fill="none" id="RescueRequest-SocialRescueReceipt" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="836.06" x2="847.06" y1="331" y2="331"/><ellipse cx="836.06" cy="331" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="843.06" x2="843.06" y1="327" y2="335"/><line style="stroke:#555555;stroke-width:1.0;" x1="813.26" x2="802.26" y1="331" y2="331"/><ellipse cx="813.26" cy="331" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="806.26" x2="806.26" y1="335" y2="327"/><!--MD5=[54dfa4a644bad440bc77107644f59232]
+link Assignment to TeamLocationLog--><path codeLine="166" d="M803.56,590 C803.56,590 832.55,590 832.55,590 " fill="none" id="Assignment-TeamLocationLog" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="832.55" x2="840.55" y1="590" y2="584"/><line style="stroke:#555555;stroke-width:1.0;" x1="832.55" x2="840.55" y1="590" y2="596"/><line style="stroke:#555555;stroke-width:1.0;" x1="832.55" x2="840.55" y1="590" y2="590"/><ellipse cx="826.55" cy="590" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="799.56" x2="799.56" y1="594" y2="586"/><line style="stroke:#555555;stroke-width:1.0;" x1="802.56" x2="802.56" y1="594" y2="586"/><line style="stroke:#555555;stroke-width:1.0;" x1="803.56" x2="795.56" y1="590" y2="590"/><!--MD5=[63dc35572c7fbb1c83792769fb0bb52f]
+link DispatchSocialOutbox to SocialRescueReceipt--><!--MD5=[dd99bf82a3d01e39c152b67d2cd1d611]
+link Location to SafePoint--><!--MD5=[7b64d3f6e049ba5a6e45e870a42ea204]
+link SafePoint to DispatchSocialOutbox--><!--MD5=[425841b831492b8a82c6e93fe2399c31]
+link HazardResolveVote to Warehouse--><!--MD5=[91aefd25c0a8950319293ef94f87b3e8]
+link Warehouse to Assignment--><!--MD5=[36ad2b73f421861873a83513975e26c7]
+@startuml
+top to bottom direction
+
+hide circle
+hide empty methods
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 5
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 40
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+skinparam class {
+  BackgroundColor #FFE2BD
+  BorderColor #555555
+  ArrowColor #555555
+  FontColor #111827
+  FontStyle bold
+  FontSize 13
+  AttributeFontSize 12
+}
+
+entity "safe_points" as SafePoint {
+  {field} id : uuid <<PK, FK>> NOT NULL
+  {field} code : varchar(32) <<UNIQUE>> NOT NULL
+  {field} name : varchar(255)
+  {field} safe_point_type : varchar(255)
+  {field} contact_phone : varchar(255)
+  {field} is_active : boolean DEFAULT true
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "locations" as Location {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} code : varchar(48) <<UNIQUE>> NOT NULL
+  {field} user_id : uuid
+  {field} name : varchar(255)
+  {field} boundary : geometry(Polygon, 4326)
+  {field} radius_meters : integer DEFAULT 5000
+  {field} status : varchar(20)
+  {field} is_active : boolean
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+' idx_dispatch_social_outbox_due (publish_state, publish_next_at, event_id)
+entity "dispatch_social_outbox" as DispatchSocialOutbox {
+  {field} event_id : uuid <<PK>> NOT NULL
+  {field} topic : varchar(255) NOT NULL
+  {field} message_key : text NOT NULL
+  {field} payload : text NOT NULL
+  {field} publish_state : varchar(20) NOT NULL
+  {field} publish_next_at : timestamptz
+  {field} published_at : timestamptz
+  {field} last_publish_error : text
+  {field} created_at : timestamptz NOT NULL
+}
+
+entity "hazard_reports" as HazardReport {
+  {field} id : uuid <<PK, FK>> NOT NULL
+  {field} code : varchar(32) <<UNIQUE>> NOT NULL
+  {field} reporter_id : uuid
+  {field} reporter_phone : varchar(20)
+  {field} hazard_type : varchar(255)
+  {field} description : text
+  {field} image_urls : text[]
+  {field} status : varchar(255)
+  {field} radius_meters : integer
+  {field} resolve_vote_count : integer DEFAULT 0
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "map_points" as MapPoint {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} point_type : varchar(255)
+  {field} address : varchar(255)
+  {field} location : geometry(Point, 4326)
+  {field} is_visible : boolean DEFAULT true
+  {field} location_id : uuid <<REF>>
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "rescue_requests" as RescueRequest {
+  {field} id : uuid <<PK, FK>> NOT NULL
+  {field} code : varchar(32) <<UNIQUE>> NOT NULL
+  {field} reporter_id : uuid <<INDEX>>
+  {field} reporter_device_id : varchar(128)
+  {field} reporter_phone : varchar(10)
+  {field} content : text
+  {field} emergency_level : varchar(255)
+  {field} complete_at : timestamp
+  {field} safe_at : timestamp
+  {field} status : varchar(255)
+  {field} source : varchar(255)
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+  {field} ai_evaluation : text
+}
+
+entity "social_rescue_receipts" as SocialRescueReceipt {
+  {field} external_id : text <<PK>> NOT NULL
+  {field} approval_event_id : uuid NOT NULL
+  {field} rescue_request_id : uuid <<FK, UNIQUE>>
+  {field} received_at : timestamptz NOT NULL
+}
+
+' UNIQUE (hazard_id, voter_key)
+entity "hazard_resolve_votes" as HazardResolveVote {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} hazard_id : uuid <<REF, INDEX>> NOT NULL
+  {field} voter_key : varchar(128) NOT NULL
+  {field} created_at : timestamp NOT NULL
+}
+
+entity "warehouses" as Warehouse {
+  {field} id : uuid <<PK, FK>> NOT NULL
+  {field} code : varchar(32) <<UNIQUE>> NOT NULL
+  {field} name : varchar(255)
+  {field} manager_phone : varchar(255)
+  {field} is_active : boolean DEFAULT true
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "assignments" as Assignment {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} request_id : uuid <<FK>> NOT NULL
+  {field} campaign_team_id : uuid <<INDEX>>
+  {field} assigned_team_name : varchar(255)
+  {field} leader_phone : varchar(255)
+  {field} status : varchar(255)
+  {field} assigned_at : timestamp
+  {field} responded_at : timestamp
+  {field} completed_at : timestamp
+  {field} distance_meters : double precision
+  {field} notes : text
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "team_location_log" as TeamLocationLog {
+  {field} id : bigint <<PK>> NOT NULL
+  {field} assignment_id : uuid <<FK, INDEX>> NOT NULL
+  {field} geom : geometry(LineString, 4326) NOT NULL
+  {field} distance_meters : double precision NOT NULL
+  {field} started_at : timestamp NOT NULL
+  {field} ended_at : timestamp NOT NULL
+  {field} recorded_at : timestamp NOT NULL
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+' Quan hệ JPA dùng nét liền, tham chiếu UUID dùng nét đứt.
+Location |o.down.o{ MapPoint
+MapPoint ||-up-o| SafePoint
+MapPoint ||-down-o| Warehouse
+MapPoint ||-left-o| HazardReport
+MapPoint ||-right-o| RescueRequest
+HazardReport ||.down.o{ HazardResolveVote
+RescueRequest ||-down-o{ Assignment
+RescueRequest |o-right-o| SocialRescueReceipt
+Assignment ||-right-o{ TeamLocationLog
+
+' Căn vị trí các bảng khi in A4 ngang.
+DispatchSocialOutbox -[hidden]down- SocialRescueReceipt
+Location -[hidden]right- SafePoint
+SafePoint -[hidden]right- DispatchSocialOutbox
+HazardResolveVote -[hidden]right- Warehouse
+Warehouse -[hidden]right- Assignment
+@enduml
+
+@startuml
+top to bottom direction
+
+hide circle
+hide empty methods
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 5
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 40
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+skinparam class {
+  BackgroundColor #FFE2BD
+  BorderColor #555555
+  ArrowColor #555555
+  FontColor #111827
+  FontStyle bold
+  FontSize 13
+  AttributeFontSize 12
+}
+
+entity "safe_points" as SafePoint {
+  {field} id : uuid <<PK, FK>> NOT NULL
+  {field} code : varchar(32) <<UNIQUE>> NOT NULL
+  {field} name : varchar(255)
+  {field} safe_point_type : varchar(255)
+  {field} contact_phone : varchar(255)
+  {field} is_active : boolean DEFAULT true
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "locations" as Location {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} code : varchar(48) <<UNIQUE>> NOT NULL
+  {field} user_id : uuid
+  {field} name : varchar(255)
+  {field} boundary : geometry(Polygon, 4326)
+  {field} radius_meters : integer DEFAULT 5000
+  {field} status : varchar(20)
+  {field} is_active : boolean
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "dispatch_social_outbox" as DispatchSocialOutbox {
+  {field} event_id : uuid <<PK>> NOT NULL
+  {field} topic : varchar(255) NOT NULL
+  {field} message_key : text NOT NULL
+  {field} payload : text NOT NULL
+  {field} publish_state : varchar(20) NOT NULL
+  {field} publish_next_at : timestamptz
+  {field} published_at : timestamptz
+  {field} last_publish_error : text
+  {field} created_at : timestamptz NOT NULL
+}
+
+entity "hazard_reports" as HazardReport {
+  {field} id : uuid <<PK, FK>> NOT NULL
+  {field} code : varchar(32) <<UNIQUE>> NOT NULL
+  {field} reporter_id : uuid
+  {field} reporter_phone : varchar(20)
+  {field} hazard_type : varchar(255)
+  {field} description : text
+  {field} image_urls : text[]
+  {field} status : varchar(255)
+  {field} radius_meters : integer
+  {field} resolve_vote_count : integer DEFAULT 0
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "map_points" as MapPoint {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} point_type : varchar(255)
+  {field} address : varchar(255)
+  {field} location : geometry(Point, 4326)
+  {field} is_visible : boolean DEFAULT true
+  {field} location_id : uuid <<REF>>
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "rescue_requests" as RescueRequest {
+  {field} id : uuid <<PK, FK>> NOT NULL
+  {field} code : varchar(32) <<UNIQUE>> NOT NULL
+  {field} reporter_id : uuid <<INDEX>>
+  {field} reporter_device_id : varchar(128)
+  {field} reporter_phone : varchar(10)
+  {field} content : text
+  {field} emergency_level : varchar(255)
+  {field} complete_at : timestamp
+  {field} safe_at : timestamp
+  {field} status : varchar(255)
+  {field} source : varchar(255)
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+  {field} ai_evaluation : text
+}
+
+entity "social_rescue_receipts" as SocialRescueReceipt {
+  {field} external_id : text <<PK>> NOT NULL
+  {field} approval_event_id : uuid NOT NULL
+  {field} rescue_request_id : uuid <<FK, UNIQUE>>
+  {field} received_at : timestamptz NOT NULL
+}
+
+entity "hazard_resolve_votes" as HazardResolveVote {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} hazard_id : uuid <<REF, INDEX>> NOT NULL
+  {field} voter_key : varchar(128) NOT NULL
+  {field} created_at : timestamp NOT NULL
+}
+
+entity "warehouses" as Warehouse {
+  {field} id : uuid <<PK, FK>> NOT NULL
+  {field} code : varchar(32) <<UNIQUE>> NOT NULL
+  {field} name : varchar(255)
+  {field} manager_phone : varchar(255)
+  {field} is_active : boolean DEFAULT true
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "assignments" as Assignment {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} request_id : uuid <<FK>> NOT NULL
+  {field} campaign_team_id : uuid <<INDEX>>
+  {field} assigned_team_name : varchar(255)
+  {field} leader_phone : varchar(255)
+  {field} status : varchar(255)
+  {field} assigned_at : timestamp
+  {field} responded_at : timestamp
+  {field} completed_at : timestamp
+  {field} distance_meters : double precision
+  {field} notes : text
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "team_location_log" as TeamLocationLog {
+  {field} id : bigint <<PK>> NOT NULL
+  {field} assignment_id : uuid <<FK, INDEX>> NOT NULL
+  {field} geom : geometry(LineString, 4326) NOT NULL
+  {field} distance_meters : double precision NOT NULL
+  {field} started_at : timestamp NOT NULL
+  {field} ended_at : timestamp NOT NULL
+  {field} recorded_at : timestamp NOT NULL
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+Location |o.down.o{ MapPoint
+MapPoint ||-up-o| SafePoint
+MapPoint ||-down-o| Warehouse
+MapPoint ||-left-o| HazardReport
+MapPoint ||-right-o| RescueRequest
+HazardReport ||.down.o{ HazardResolveVote
+RescueRequest ||-down-o{ Assignment
+RescueRequest |o-right-o| SocialRescueReceipt
+Assignment ||-right-o{ TeamLocationLog
+
+DispatchSocialOutbox -[hidden]down- SocialRescueReceipt
+Location -[hidden]right- SafePoint
+SafePoint -[hidden]right- DispatchSocialOutbox
+HazardResolveVote -[hidden]right- Warehouse
+Warehouse -[hidden]right- Assignment
+@enduml
+
+PlantUML version 1.2021.00(Sun Jan 10 17:25:05 ICT 2021)
+(MIT source distribution)
+Java Runtime: Java(TM) SE Runtime Environment
+JVM: Java HotSpot(TM) 64-Bit Server VM
+Default Encoding: UTF-8
+Language: en
+Country: US
+--></g></svg>

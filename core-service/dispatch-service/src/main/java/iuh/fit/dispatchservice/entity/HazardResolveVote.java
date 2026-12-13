@@ -31,8 +31,10 @@ public class HazardResolveVote {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "hazard_id", nullable = false)
-    private UUID hazardId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "hazard_id", nullable = false,
+            foreignKey = @ForeignKey(name = "fk_hazard_resolve_vote_hazard"))
+    private HazardReport hazardReport;
 
     @Column(name = "voter_key", nullable = false, length = 128)
     private String voterKey;

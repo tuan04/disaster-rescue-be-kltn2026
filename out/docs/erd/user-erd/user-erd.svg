@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" contentScriptType="application/ecmascript" contentStyleType="text/css" height="393px" preserveAspectRatio="none" style="width:228px;height:393px;" version="1.1" viewBox="0 0 228 393" width="228px" zoomAndPan="magnify"><defs/><g><!--MD5=[3fd616f346a44cd59a91eb10b19e157c]
+class User--><rect codeLine="22" fill="#FFE2BD" height="196.2349" id="User" rx="4" ry="4" style="stroke:#555555;stroke-width:1.5;" width="214" x="7" y="7"/><text fill="#111111" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="32" x="98" y="23.2559">users</text><line style="stroke:#555555;stroke-width:1.5;" x1="8" x2="220" y1="30.7988" y2="30.7988"/><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="118" x="13" y="45.1167">id : uuid «PK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="196" x="13" y="57.7656">code : varchar(32) «UNIQUE» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="202" x="13" y="70.4146">phone : varchar(20) «UNIQUE» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="172" x="13" y="83.0635">full_name : varchar(100) NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="85" x="13" y="95.7124">sex : varchar(10)</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="176" x="13" y="108.3613">password : varchar(255) NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="138" x="13" y="121.0103">role : varchar(20) NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="122" x="13" y="133.6592">avatar_url : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="78" x="13" y="146.3081">birth_date : date</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="149" x="13" y="158.957">is_deleted : boolean NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="157" x="13" y="171.606">is_validated : boolean NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="109" x="13" y="184.2549">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="112" x="13" y="196.9038">modified_at : timestamp</text><!--MD5=[d20e61c3df8b8f47d0b4e5ec2b6a1cdb]
+class Volunteer--><rect codeLine="38" fill="#FFE2BD" height="158.2881" id="Volunteer" rx="4" ry="4" style="stroke:#555555;stroke-width:1.5;" width="181" x="23.5" y="228"/><text fill="#111111" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="98" x="65" y="244.2559">volunteer_profiles</text><line style="stroke:#555555;stroke-width:1.5;" x1="24.5" x2="203.5" y1="251.7988" y2="251.7988"/><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="165" x="29.5" y="266.1167">user_id : uuid «PK, FK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="133" x="29.5" y="278.7656">cccd_number : varchar(12)</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="66" x="29.5" y="291.4146">team_id : uuid</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="82" x="29.5" y="304.0635">team_name : text</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="80" x="29.5" y="316.7124">description : text</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="67" x="29.5" y="329.3613">address : text</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="169" x="29.5" y="342.0103">current_role_in_team : varchar(30)</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="139" x="29.5" y="354.6592">verified_status : varchar(20)</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="109" x="29.5" y="367.3081">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="112" x="29.5" y="379.957">modified_at : timestamp</text><!--MD5=[6fce2629e0643f14077d114e1712974e]
+link User to Volunteer--><path codeLine="51" d="M114,211.04 C114,211.04 114,219.92 114,219.92 " fill="none" id="User-Volunteer" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="114" x2="114" y1="216.92" y2="227.92"/><ellipse cx="114" cy="216.92" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="118" x2="110" y1="223.92" y2="223.92"/><line style="stroke:#555555;stroke-width:1.0;" x1="110" x2="118" y1="207.04" y2="207.04"/><line style="stroke:#555555;stroke-width:1.0;" x1="110" x2="118" y1="210.04" y2="210.04"/><line style="stroke:#555555;stroke-width:1.0;" x1="114" x2="114" y1="211.04" y2="203.04"/><!--MD5=[3771be96f53d6edefcaaff6415003327]
+@startuml
+left to right direction
+hide circle
+hide empty methods
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam linetype ortho
+skinparam nodesep 25
+skinparam ranksep 35
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam class {
+  BackgroundColor #FFE2BD
+  BorderColor #555555
+  ArrowColor #555555
+  FontColor #111111
+  FontSize 12
+  AttributeFontSize 11
+}
+' SQL types inferred from JPA mappings; NOT NULL from PK / nullable=false.
+' @MapsId shares the primary key through user_id; do not add a separate id column.
+entity "users" as User {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} code : varchar(32) <<UNIQUE>> NOT NULL
+  {field} phone : varchar(20) <<UNIQUE>> NOT NULL
+  {field} full_name : varchar(100) NOT NULL
+  {field} sex : varchar(10)
+  {field} password : varchar(255) NOT NULL
+  {field} role : varchar(20) NOT NULL
+  {field} avatar_url : varchar(255)
+  {field} birth_date : date
+  {field} is_deleted : boolean NOT NULL
+  {field} is_validated : boolean NOT NULL
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "volunteer_profiles" as Volunteer {
+  {field} user_id : uuid <<PK, FK>> NOT NULL
+  {field} cccd_number : varchar(12)
+  {field} team_id : uuid
+  {field} team_name : text
+  {field} description : text
+  {field} address : text
+  {field} current_role_in_team : varchar(30)
+  {field} verified_status : varchar(20)
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+User ||-right-o| Volunteer
+@enduml
+
+@startuml
+left to right direction
+hide circle
+hide empty methods
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam linetype ortho
+skinparam nodesep 25
+skinparam ranksep 35
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam class {
+  BackgroundColor #FFE2BD
+  BorderColor #555555
+  ArrowColor #555555
+  FontColor #111111
+  FontSize 12
+  AttributeFontSize 11
+}
+entity "users" as User {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} code : varchar(32) <<UNIQUE>> NOT NULL
+  {field} phone : varchar(20) <<UNIQUE>> NOT NULL
+  {field} full_name : varchar(100) NOT NULL
+  {field} sex : varchar(10)
+  {field} password : varchar(255) NOT NULL
+  {field} role : varchar(20) NOT NULL
+  {field} avatar_url : varchar(255)
+  {field} birth_date : date
+  {field} is_deleted : boolean NOT NULL
+  {field} is_validated : boolean NOT NULL
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "volunteer_profiles" as Volunteer {
+  {field} user_id : uuid <<PK, FK>> NOT NULL
+  {field} cccd_number : varchar(12)
+  {field} team_id : uuid
+  {field} team_name : text
+  {field} description : text
+  {field} address : text
+  {field} current_role_in_team : varchar(30)
+  {field} verified_status : varchar(20)
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+User ||-right-o| Volunteer
+@enduml
+
+PlantUML version 1.2021.00(Sun Jan 10 17:25:05 ICT 2021)
+(MIT source distribution)
+Java Runtime: Java(TM) SE Runtime Environment
+JVM: Java HotSpot(TM) 64-Bit Server VM
+Default Encoding: UTF-8
+Language: en
+Country: US
+--></g></svg>

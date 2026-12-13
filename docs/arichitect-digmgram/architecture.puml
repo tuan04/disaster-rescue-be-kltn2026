@@ -1,0 +1,77 @@
+@startuml
+left to right direction
+skinparam dpi 180
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ArrowThickness 2
+skinparam linetype ortho
+skinparam nodesep 28
+skinparam ranksep 35
+skinparam rectangle {
+  BorderColor #94A3B8
+  BackgroundColor #F8FAFC
+}
+title <size:23>KIẾN TRÚC HỆ THỐNG CỨU HỘ THẢM HỌA</size>
+rectangle "CLIENTS\n\n<img:../images/react.png{scale=0.065}> **Web Application**\nReact · TypeScript\n\n<img:../images/expo.png{scale=0.05}> **Mobile Application**\nReact Native · Expo" as clients #EFF6FF
+rectangle "**API Gateway**\nSpring Cloud Gateway\nWebFlux · JWT · CORS\n:8000" as gateway #DBEAFE
+package "BUSINESS SERVICES · Spring Boot / Java" as core #F8FAFC {
+rectangle "<img:../images/spring-boot.png> **User Service**\nSpring Boot · Java\n----\n<img:../images/postgresql.png{scale=0.045}> PostgreSQL · user_db\nHTTP :8081 / gRPC :9091" as user
+rectangle "<img:../images/spring-boot.png> **Dispatch Service**\nSpring Boot · Java\n----\n<img:../images/postgresql.png{scale=0.045}> PostgreSQL + PostGIS · dispatch_db\nHTTP :8083" as dispatch
+rectangle "<img:../images/spring-boot.png> **Resource Management**\nSpring Boot · Java\n----\n<img:../images/postgresql.png{scale=0.045}> PostgreSQL · resource_db\nHTTP :8082 / gRPC :9092" as resource
+rectangle "<img:../images/spring-boot.png> **Notification Service**\nSpring Boot · Java\n----\n<img:../images/postgresql.png{scale=0.045}> PostgreSQL + PostGIS · notification_db\nHTTP :8084" as notification
+rectangle "<img:../images/spring-boot.png> **Integration Service**\nSpring Boot · Java\n----\n<img:../images/mongodb.png> MongoDB\nHTTP :8085 / gRPC :9095" as integration
+}
+queue "<img:../images/kafka.png> **Apache Kafka**\nEvent Bus\n\nSOS / Điều phối\nĐồng bộ thành viên\nDữ liệu mạng xã hội" as kafka #FFF7ED
+rectangle "**Social Collector**\nNode.js · Express\nPlaywright / Facebook\nKhông có DB riêng" as collector #F0FDF4
+
+clients -[#2563EB]-> gateway
+gateway -[#2563EB]-> user
+gateway -[#2563EB]-> dispatch
+gateway -[#2563EB]-> resource
+gateway -[#2563EB]-> notification
+gateway -[#2563EB]-> integration
+user <-[#EA580C]- kafka
+dispatch <-[#EA580C]-> kafka
+resource -[#EA580C]-> kafka
+notification <-[#EA580C]- kafka
+integration <-[#EA580C]-> kafka
+
+package "HẠ TẦNG" as infra #F1F5F9 {
+rectangle "<img:../images/spring-cloud.jpg{scale=0.06}> **Eureka**\nSpring Cloud Netflix\n:8761" as eureka
+rectangle "<img:../images/spring-cloud.jpg{scale=0.06}> **Config Server**\nSpring Cloud Config\n:8888" as config
+storage "<img:../images/redis.png> **Redis**" as redis #FFF1F2
+storage "**Amazon S3**\nObject Storage" as s3 #F0FDF4
+}
+
+eureka -[hidden]-> config
+config -[hidden]-> redis
+redis -[hidden]-> s3
+' Cross-cutting dependencies apply to every Spring Boot service in core.
+core -[#64748B,dashed]-> eureka
+core -[#64748B,dashed]-> config
+core -[#BE3455]-> redis
+gateway -[#64748B,dashed,norank]-> eureka
+gateway -[#64748B,dashed,norank]-> config
+gateway -[#BE3455,norank]-> redis
+user -[#15803D,norank]-> s3
+dispatch -[#15803D,norank]-> s3
+resource -[#15803D,norank]-> s3
+
+' Each gRPC arrow is a direct caller -> server connection.
+dispatch -[#7C3AED,norank]-> user : gRPC
+dispatch -[#7C3AED,norank]-> resource : gRPC
+resource -[#7C3AED,norank]-> user : gRPC
+notification -[#7C3AED,norank]-> user : gRPC
+notification -[#7C3AED,norank]-> resource : gRPC
+user -[#7C3AED,norank]-> integration : gRPC
+@enduml
+
+
+
+
+
+
+

@@ -11,9 +11,9 @@ import java.util.UUID;
 
 public interface HazardResolveVoteRepository extends JpaRepository<HazardResolveVote, UUID> {
 
-    boolean existsByHazardIdAndVoterKey(UUID hazardId, String voterKey);
+    boolean existsByHazardReport_IdAndVoterKey(UUID hazardId, String voterKey);
 
-    long countByHazardId(UUID hazardId);
+    long countByHazardReport_Id(UUID hazardId);
 
     @Modifying
     @Query(value = """

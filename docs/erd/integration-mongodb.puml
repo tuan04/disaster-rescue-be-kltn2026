@@ -1,0 +1,107 @@
+@startuml
+left to right direction
+hide circle
+hide empty methods
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam linetype ortho
+skinparam nodesep 25
+skinparam ranksep 35
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam class {
+  BackgroundColor #FFE2BD
+  BorderColor #555555
+  ArrowColor #555555
+  FontColor #111111
+  FontSize 12
+  AttributeFontSize 11
+}
+' BSON representation from Spring Data mapping, not relational tables.
+' NOT NULL (app): enforced by Bean Validation in the corresponding service.
+' No MongoDB collection-level JSON Schema validator was found in the source.
+' String @Id can be converted to ObjectId if its value is a valid ObjectId.
+' extracted_data is a dynamic Map; fields below describe SocialRescueCandidateService.toEntity().
+' Outbox fields are top-level fields of social_raw_feed, not a nested object.
+' idx_social_auto_approval (status, auto_next_check_at, _id, received_at)
+' idx_social_outbox_due (status, publish_state, publish_next_at, _id)
+entity "social_raw_feed" as Feed <<collection>> {
+  {field} _id : string / ObjectId <<ID>> NOT NULL
+  {field} source_platform : string
+  {field} post_url : string NOT NULL (app)
+  {field} raw_content : string NOT NULL (app)
+  {field} extracted_data : document
+  {field} status : string
+  {field} received_at : date
+  {field} auto_next_check_at : date
+  {field} approval_reason : string
+  {field} approval_mode : string
+  {field} approved_at : date
+  {field} dispatch_status : string
+  {field} rescue_request_id : string
+  {field} approval_event_id : string
+  {field} approval_payload : string (JSON)
+  {field} publish_state : string
+  {field} publish_next_at : date
+  {field} published_at : date
+  {field} last_publish_error : string
+  {field} created_at : date
+}
+
+entity "extracted_data" as Extracted <<embedded document>> {
+  {field} externalId : string NOT NULL (app)
+  {field} source : string NOT NULL (app)
+  {field} groupId : string NOT NULL (app)
+  {field} groupUrl : string NOT NULL (app)
+  {field} postId : string NOT NULL (app)
+  {field} content : string
+  {field} reporterPhone : string
+  {field} address : string
+  {field} incidentType : string
+  {field} emergencyLevel : string NOT NULL (app)
+  {field} confidence : double NOT NULL (app)
+  {field} isEmergency : boolean NOT NULL (app)
+  {field} latitude : double
+  {field} longitude : double
+  {field} collectedAt : string (ISO-8601) NOT NULL (app)
+}
+
+entity "disaster_news" as News <<collection>> {
+  {field} _id : ObjectId / string <<ID>> NOT NULL
+  {field} title : string
+  {field} summary : string
+  {field} content : array<document>
+  {field} thumbnail_url : string
+  {field} source_url : string <<UNIQUE INDEX>>
+  {field} author : string
+  {field} published_at : date <<INDEX>>
+  {field} created_at : date
+}
+
+entity "content[]" as NewsBlock <<embedded document>> {
+  {field} type : string
+  {field} text : string
+  {field} url : string
+  {field} caption : string
+}
+
+entity "social_approval_policy" as Policy <<collection>> {
+  {field} _id : string <<ID>> NOT NULL
+  {field} enabled : boolean NOT NULL (app)
+  {field} min_confidence : double NOT NULL (app)
+  {field} enabled_since : date
+  {field} version : long <<Version>>
+}
+
+' Policy _id is the constant "social-auto".
+' enabled_since is required by @AssertTrue only when enabled=true.
+' version is initialized by Spring Data; getPolicy rejects a persisted missing version.
+' Composition denotes physical embedding, not a foreign key.
+Feed *-right- Extracted
+News *-right- NewsBlock
+Feed -[hidden]down- News
+Extracted -[hidden]down- Policy
+Policy -[hidden]down- NewsBlock
+@enduml
+

@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" contentScriptType="application/ecmascript" contentStyleType="text/css" height="710px" preserveAspectRatio="none" style="width:483px;height:710px;" version="1.1" viewBox="0 0 483 710" width="483px" zoomAndPan="magnify"><defs/><g><!--MD5=[8247b2904fcb7a7678d86ae8057ed1f1]
+class Campaign--><rect codeLine="21" fill="#FFE2BD" height="132.9902" id="Campaign" rx="4" ry="4" style="stroke:#555555;stroke-width:1.5;" width="208" x="16" y="89.5"/><text fill="#111111" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="62" x="89" y="105.7559">campaigns</text><line style="stroke:#555555;stroke-width:1.5;" x1="17" x2="223" y1="113.2988" y2="113.2988"/><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="118" x="22" y="127.6167">id : uuid «PK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="196" x="22" y="140.2656">code : varchar(48) «UNIQUE» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="152" x="22" y="152.9146">name : varchar(255) NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="132" x="22" y="165.5635">start_date : date NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="75" x="22" y="178.2124">end_date : date</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="150" x="22" y="190.8613">status : varchar(20) NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="109" x="22" y="203.5103">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="112" x="22" y="216.1592">modified_at : timestamp</text><!--MD5=[dfb0845b8492ffe07b1ce50e003034d7]
+class Team--><rect codeLine="32" fill="#FFE2BD" height="246.8306" id="Team" rx="4" ry="4" style="stroke:#555555;stroke-width:1.5;" width="210" x="15" y="247.5"/><text fill="#111111" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="97" x="71.5" y="263.7559">campaign_teams</text><line style="stroke:#555555;stroke-width:1.5;" x1="16" x2="224" y1="271.2988" y2="271.2988"/><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="118" x="21" y="285.6167">id : uuid «PK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="196" x="21" y="298.2656">code : varchar(48) «UNIQUE» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="170" x="21" y="310.9146">campaign_id : uuid «FK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="150" x="21" y="323.5635">status : varchar(20) NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="198" x="21" y="336.2124">approval_status : varchar(20) NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="174" x="21" y="348.8613">requested_at : timestamp NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="118" x="21" y="361.5103">reviewed_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="93" x="21" y="374.1592">reviewed_by : uuid</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="154" x="21" y="386.8081">rejection_reason : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="109" x="21" y="399.457">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="112" x="21" y="412.106">modified_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="73" x="21" y="424.7549">vehicles : text[]</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="128" x="21" y="437.4038">team_name : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="119" x="21" y="450.0527">image_url : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="126" x="21" y="462.7017">leader_id : uuid NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="135" x="21" y="475.3506">leader_name : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="186" x="21" y="487.9995">leader_phone : varchar(15) NOT NULL</text><!--MD5=[f58fd777f29c17413488bea9e7cfcca3]
+class Member--><rect codeLine="53" fill="#FFE2BD" height="183.5859" id="Member" rx="4" ry="4" style="stroke:#555555;stroke-width:1.5;" width="226" x="7" y="520"/><text fill="#111111" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="116" x="62" y="536.2559">campaign_members</text><line style="stroke:#555555;stroke-width:1.5;" x1="8" x2="232" y1="543.7988" y2="543.7988"/><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="118" x="13" y="558.1167">id : uuid «PK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="146" x="13" y="570.7656">campaign_team_id : uuid «FK»</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="125" x="13" y="583.4146">member_id : uuid «INDEX»</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="181" x="13" y="596.0635">role_in_team : varchar(20) NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="214" x="13" y="608.7124">membership_status : varchar(20) NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="205" x="13" y="621.3613">membership_type : varchar(20) NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="194" x="13" y="634.0103">phone : varchar(20) «INDEX» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="172" x="13" y="646.6592">full_name : varchar(100) NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="85" x="13" y="659.3081">sex : varchar(10)</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="122" x="13" y="671.957">avatar_url : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="109" x="13" y="684.606">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="112" x="13" y="697.2549">modified_at : timestamp</text><!--MD5=[44a1b4afaef76c16e6c9ec4990ad0c8d]
+class Item--><rect codeLine="68" fill="#FFE2BD" height="132.9902" id="Item" rx="4" ry="4" style="stroke:#555555;stroke-width:1.5;" width="208" x="268" y="152.5"/><text fill="#111111" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="31" x="356.5" y="168.7559">items</text><line style="stroke:#555555;stroke-width:1.5;" x1="269" x2="475" y1="176.2988" y2="176.2988"/><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="118" x="274" y="190.6167">id : uuid «PK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="196" x="274" y="203.2656">code : varchar(48) «UNIQUE» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="99" x="274" y="215.9146">name : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="119" x="274" y="228.5635">image_url : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="90" x="274" y="241.2124">unit : varchar(255)</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="96" x="274" y="253.8613">is_deleted : boolean</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="109" x="274" y="266.5103">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="112" x="274" y="279.1592">modified_at : timestamp</text><!--MD5=[935e7e60d4e92aa67284b875188fb693]
+class WarehouseInventory--><rect codeLine="79" fill="#FFE2BD" height="120.3413" id="WarehouseInventory" rx="4" ry="4" style="stroke:#555555;stroke-width:1.5;" width="185" x="279.5" y="7"/><text fill="#111111" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="179" x="282.5" y="23.2559">campaign_warehouse_inventory</text><line style="stroke:#555555;stroke-width:1.5;" x1="280.5" x2="463.5" y1="30.7988" y2="30.7988"/><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="118" x="285.5" y="45.1167">id : uuid «PK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="152" x="285.5" y="57.7656">warehouse_id : uuid NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="143" x="285.5" y="70.4146">item_id : uuid «FK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="80" x="285.5" y="83.0635">quantity : integer</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="96" x="285.5" y="95.7124">is_deleted : boolean</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="109" x="285.5" y="108.3613">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="112" x="285.5" y="121.0103">modified_at : timestamp</text><!--MD5=[798fbbd74d625382d1959af20e4dc215]
+class MobileInventory--><rect codeLine="89" fill="#FFE2BD" height="120.3413" id="MobileInventory" rx="4" ry="4" style="stroke:#555555;stroke-width:1.5;" width="158" x="293" y="311"/><text fill="#111111" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="128" x="308" y="327.2559">team_mobile_inventory</text><line style="stroke:#555555;stroke-width:1.5;" x1="294" x2="450" y1="334.7988" y2="334.7988"/><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="118" x="299" y="349.1167">id : uuid «PK» NOT NULL</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="146" x="299" y="361.7656">campaign_team_id : uuid «FK»</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="90" x="299" y="374.4146">item_id : uuid «FK»</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="121" x="299" y="387.0635">current_quantity : integer</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="96" x="299" y="399.7124">is_deleted : boolean</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="109" x="299" y="412.3613">created_at : timestamp</text><text fill="#000000" font-family="Arial" font-size="11" lengthAdjust="spacing" textLength="112" x="299" y="425.0103">modified_at : timestamp</text><!--MD5=[69ed52ad6588785b922f7a81fb09c1ca]
+link Campaign to Team--><path codeLine="99" d="M120,230.55 C120,230.55 120,239.46 120,239.46 " fill="none" id="Campaign-Team" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="120" x2="126" y1="239.46" y2="247.46"/><line style="stroke:#555555;stroke-width:1.0;" x1="120" x2="114" y1="239.46" y2="247.46"/><line style="stroke:#555555;stroke-width:1.0;" x1="120" x2="120" y1="239.46" y2="247.46"/><ellipse cx="120" cy="233.46" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="116" x2="124" y1="226.55" y2="226.55"/><line style="stroke:#555555;stroke-width:1.0;" x1="116" x2="124" y1="229.55" y2="229.55"/><line style="stroke:#555555;stroke-width:1.0;" x1="120" x2="120" y1="230.55" y2="222.55"/><!--MD5=[b938f8ad29e0864fee81d6f4c4b9e3f8]
+link Team to Member--><path codeLine="100" d="M120,502.68 C120,502.68 120,511.76 120,511.76 " fill="none" id="Team-Member" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="120" x2="126" y1="511.76" y2="519.76"/><line style="stroke:#555555;stroke-width:1.0;" x1="120" x2="114" y1="511.76" y2="519.76"/><line style="stroke:#555555;stroke-width:1.0;" x1="120" x2="120" y1="511.76" y2="519.76"/><ellipse cx="120" cy="505.76" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="120" x2="120" y1="505.68" y2="494.68"/><ellipse cx="120" cy="505.68" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="116" x2="124" y1="498.68" y2="498.68"/><!--MD5=[7081332bd8c9d06bcbaf6525b11d7abe]
+link Team to MobileInventory--><path codeLine="101" d="M233.05,371 C233.05,371 284.85,371 284.85,371 " fill="none" id="Team-MobileInventory" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="284.85" x2="292.85" y1="371" y2="365"/><line style="stroke:#555555;stroke-width:1.0;" x1="284.85" x2="292.85" y1="371" y2="377"/><line style="stroke:#555555;stroke-width:1.0;" x1="284.85" x2="292.85" y1="371" y2="371"/><ellipse cx="278.85" cy="371" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="236.05" x2="225.05" y1="371" y2="371"/><ellipse cx="236.05" cy="371" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="229.05" x2="229.05" y1="375" y2="367"/><!--MD5=[224ef2f4e4ef2535c67f631760061a11]
+link WarehouseInventory to Item--><path codeLine="102" d="M372,135.07 C372,135.07 372,144.34 372,144.34 " fill="none" id="WarehouseInventory-Item" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="376" x2="368" y1="148.34" y2="148.34"/><line style="stroke:#555555;stroke-width:1.0;" x1="376" x2="368" y1="145.34" y2="145.34"/><line style="stroke:#555555;stroke-width:1.0;" x1="372" x2="372" y1="144.34" y2="152.34"/><line style="stroke:#555555;stroke-width:1.0;" x1="372" x2="366" y1="135.07" y2="127.07"/><line style="stroke:#555555;stroke-width:1.0;" x1="372" x2="378" y1="135.07" y2="127.07"/><line style="stroke:#555555;stroke-width:1.0;" x1="372" x2="372" y1="135.07" y2="127.07"/><ellipse cx="372" cy="141.07" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><!--MD5=[63f6d4fcd265a3c62db23fa0c3833337]
+link Item to MobileInventory--><path codeLine="103" d="M372,293.67 C372,293.67 372,302.6 372,302.6 " fill="none" id="Item-MobileInventory" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="372" x2="378" y1="302.6" y2="310.6"/><line style="stroke:#555555;stroke-width:1.0;" x1="372" x2="366" y1="302.6" y2="310.6"/><line style="stroke:#555555;stroke-width:1.0;" x1="372" x2="372" y1="302.6" y2="310.6"/><ellipse cx="372" cy="296.6" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="372" x2="372" y1="296.67" y2="285.67"/><ellipse cx="372" cy="296.67" fill="none" rx="4" ry="4" style="stroke:#555555;stroke-width:1.0;"/><line style="stroke:#555555;stroke-width:1.0;" x1="368" x2="376" y1="289.67" y2="289.67"/><!--MD5=[6451755a390c7c85cefd64c660cf1a84]
+@startuml
+left to right direction
+hide circle
+hide empty methods
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam linetype ortho
+skinparam nodesep 25
+skinparam ranksep 35
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam class {
+  BackgroundColor #FFE2BD
+  BorderColor #555555
+  ArrowColor #555555
+  FontColor #111111
+  FontSize 12
+  AttributeFontSize 11
+}
+' External service UUIDs are scalar references, not local foreign keys.
+entity "campaigns" as Campaign {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} code : varchar(48) <<UNIQUE>> NOT NULL
+  {field} name : varchar(255) NOT NULL
+  {field} start_date : date NOT NULL
+  {field} end_date : date
+  {field} status : varchar(20) NOT NULL
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "campaign_teams" as Team {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} code : varchar(48) <<UNIQUE>> NOT NULL
+  {field} campaign_id : uuid <<FK>> NOT NULL
+  {field} status : varchar(20) NOT NULL
+  {field} approval_status : varchar(20) NOT NULL
+  {field} requested_at : timestamp NOT NULL
+  {field} reviewed_at : timestamp
+  {field} reviewed_by : uuid
+  {field} rejection_reason : varchar(255)
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+  {field} vehicles : text[]
+  {field} team_name : varchar(255)
+  {field} image_url : varchar(255)
+  {field} leader_id : uuid NOT NULL
+  {field} leader_name : varchar(255)
+  {field} leader_phone : varchar(15) NOT NULL
+}
+
+' UNIQUE (campaign_team_id, member_id)
+entity "campaign_members" as Member {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} campaign_team_id : uuid <<FK>>
+  {field} member_id : uuid <<INDEX>>
+  {field} role_in_team : varchar(20) NOT NULL
+  {field} membership_status : varchar(20) NOT NULL
+  {field} membership_type : varchar(20) NOT NULL
+  {field} phone : varchar(20) <<INDEX>> NOT NULL
+  {field} full_name : varchar(100) NOT NULL
+  {field} sex : varchar(10)
+  {field} avatar_url : varchar(255)
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "items" as Item {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} code : varchar(48) <<UNIQUE>> NOT NULL
+  {field} name : varchar(255)
+  {field} image_url : varchar(255)
+  {field} unit : varchar(255)
+  {field} is_deleted : boolean
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "campaign_warehouse_inventory" as WarehouseInventory {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} warehouse_id : uuid NOT NULL
+  {field} item_id : uuid <<FK>> NOT NULL
+  {field} quantity : integer
+  {field} is_deleted : boolean
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "team_mobile_inventory" as MobileInventory {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} campaign_team_id : uuid <<FK>>
+  {field} item_id : uuid <<FK>>
+  {field} current_quantity : integer
+  {field} is_deleted : boolean
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+Campaign ||-right-o{ Team
+Team |o-right-o{ Member
+Team |o-down-o{ MobileInventory
+Item ||-left-o{ WarehouseInventory
+Item |o-right-o{ MobileInventory
+@enduml
+
+@startuml
+left to right direction
+hide circle
+hide empty methods
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam linetype ortho
+skinparam nodesep 25
+skinparam ranksep 35
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam class {
+  BackgroundColor #FFE2BD
+  BorderColor #555555
+  ArrowColor #555555
+  FontColor #111111
+  FontSize 12
+  AttributeFontSize 11
+}
+entity "campaigns" as Campaign {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} code : varchar(48) <<UNIQUE>> NOT NULL
+  {field} name : varchar(255) NOT NULL
+  {field} start_date : date NOT NULL
+  {field} end_date : date
+  {field} status : varchar(20) NOT NULL
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "campaign_teams" as Team {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} code : varchar(48) <<UNIQUE>> NOT NULL
+  {field} campaign_id : uuid <<FK>> NOT NULL
+  {field} status : varchar(20) NOT NULL
+  {field} approval_status : varchar(20) NOT NULL
+  {field} requested_at : timestamp NOT NULL
+  {field} reviewed_at : timestamp
+  {field} reviewed_by : uuid
+  {field} rejection_reason : varchar(255)
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+  {field} vehicles : text[]
+  {field} team_name : varchar(255)
+  {field} image_url : varchar(255)
+  {field} leader_id : uuid NOT NULL
+  {field} leader_name : varchar(255)
+  {field} leader_phone : varchar(15) NOT NULL
+}
+
+entity "campaign_members" as Member {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} campaign_team_id : uuid <<FK>>
+  {field} member_id : uuid <<INDEX>>
+  {field} role_in_team : varchar(20) NOT NULL
+  {field} membership_status : varchar(20) NOT NULL
+  {field} membership_type : varchar(20) NOT NULL
+  {field} phone : varchar(20) <<INDEX>> NOT NULL
+  {field} full_name : varchar(100) NOT NULL
+  {field} sex : varchar(10)
+  {field} avatar_url : varchar(255)
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "items" as Item {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} code : varchar(48) <<UNIQUE>> NOT NULL
+  {field} name : varchar(255)
+  {field} image_url : varchar(255)
+  {field} unit : varchar(255)
+  {field} is_deleted : boolean
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "campaign_warehouse_inventory" as WarehouseInventory {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} warehouse_id : uuid NOT NULL
+  {field} item_id : uuid <<FK>> NOT NULL
+  {field} quantity : integer
+  {field} is_deleted : boolean
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+entity "team_mobile_inventory" as MobileInventory {
+  {field} id : uuid <<PK>> NOT NULL
+  {field} campaign_team_id : uuid <<FK>>
+  {field} item_id : uuid <<FK>>
+  {field} current_quantity : integer
+  {field} is_deleted : boolean
+  {field} created_at : timestamp
+  {field} modified_at : timestamp
+}
+
+Campaign ||-right-o{ Team
+Team |o-right-o{ Member
+Team |o-down-o{ MobileInventory
+Item ||-left-o{ WarehouseInventory
+Item |o-right-o{ MobileInventory
+@enduml
+
+PlantUML version 1.2021.00(Sun Jan 10 17:25:05 ICT 2021)
+(MIT source distribution)
+Java Runtime: Java(TM) SE Runtime Environment
+JVM: Java HotSpot(TM) 64-Bit Server VM
+Default Encoding: UTF-8
+Language: en
+Country: US
+--></g></svg>
